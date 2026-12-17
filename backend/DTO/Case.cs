@@ -20,6 +20,7 @@ public class CaseDto {
         CreatedAt = c.CreatedAt;
         ReviewedAt = c.ReviewedAt;
         Note = c.Note;
+        Id = c.Id;
 
         Patient = c.Patient != null
             ? new PatientDto(c.Patient)
@@ -30,6 +31,7 @@ public class CaseDto {
             : null;
     }
 
+    public int Id {get; set;}
     public int PriorityLevel {get; set;}
     public DateTime CreatedAt {get; set;}
     public DateTime? ReviewedAt {get; set;}
