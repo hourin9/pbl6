@@ -316,6 +316,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
         patientId,
         reviewerId,
         uploaderId,
+        files: createFiles,
       });
     } catch (cause) {
       setCreateError(cause instanceof Error ? cause.message : "Không thể tạo Ca mới.");
@@ -326,24 +327,12 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
     const idInfo = created.apiId ? ` (ID: ${created.apiId})` : "";
     if (created.apiId) setCaseIdInput(String(created.apiId));
 
-    let uploadedCount = 0;
-    try {
-      for (const file of createFiles) {
-        await uploadScanImage(file);
-        uploadedCount += 1;
-      }
-      const imgInfo = uploadedCount > 0 ? ` Đã upload ${uploadedCount} ảnh qua /api/Image/upload.` : "";
-      setCreateSuccess(`Đã tạo Ca mới thành công${idInfo}.${imgInfo}`);
-      setCreateNote("");
-      setCreateFiles([]);
-    } catch (cause) {
-      const msg = cause instanceof Error ? cause.message : "Upload ảnh thất bại.";
-      setCreateSuccess(`Đã tạo Ca mới thành công${idInfo}.`);
-      setCreateError(`Tạo Ca xong nhưng bước upload ảnh bị lỗi: ${msg}`);
-    } finally {
-      await loadQueues();
-      setCreateLoading(false);
-    }
+    const imgInfo = createFiles.length > 0 ? ` Đã upload ${createFiles.length} ảnh.` : "";
+    setCreateSuccess(`Đã tạo Ca mới thành công${idInfo}.${imgInfo}`);
+    setCreateNote("");
+    setCreateFiles([]);
+    await loadQueues();
+    setCreateLoading(false);
   }, [createFiles, createNote, createPatientId, createReviewerId, createUploaderId, loadQueues]);
 
   const handleInspectPatient = useCallback(async (patient: ApiPatient) => {

@@ -36,6 +36,7 @@ export interface CreateCasePayload {
   patientId: number;
   reviewerId: number;
   uploaderId: number;
+  files: File[];
 }
 
 export interface QueueOverview {
@@ -256,15 +257,18 @@ export async function getCaseDetails(id: number): Promise<DashboardCase> {
 
 /** CaseController.Create accepts [FromBody] CaseCreateDto JSON { Note, PatientId, ReviewerId, UploaderId }. */
 export async function createCase(payload: CreateCasePayload): Promise<DashboardCase> {
+  const form = new FormData();
+  form.append("Note", payload.note);
+  form.append("PatientId", String(payload.patientId));
+  form.append("ReviewerId", String(payload.reviewerId));
+  form.append("UploaderId", String(payload.uploaderId));
+  for (const file of payload.files) form.append("Images", file);
+
   const response = await request<unknown>("/api/Case/create", {
     method: "POST",
-    body: JSON.stringify({
-      Note: payload.note,
-      PatientId: payload.patientId,
-      ReviewerId: payload.reviewerId,
-      UploaderId: payload.uploaderId,
-    }),
+    body: form,
   });
+
   return mapApiCase(response);
 }
 
