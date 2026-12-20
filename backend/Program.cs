@@ -9,7 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<ScanImageService>();
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    .AddJsonOptions(o =>
+        o.JsonSerializerOptions.ReferenceHandler =
+            System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -44,10 +47,6 @@ app.UseSwaggerUI();
 
 using (var scope = app.Services.CreateScope()) {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    DbUtils.NukeRestart(db);
-    DbUtils.FillReviewStatus(db);
-    DbUtils.FillDefaultDepartments(db);
-    DbUtils.FillDefaultAccounts(db);
 }
 
 // Configure the HTTP request pipeline.

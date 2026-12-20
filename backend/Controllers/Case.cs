@@ -94,7 +94,7 @@ public class CaseController : ControllerBase {
             }
 
             await transaction.CommitAsync();
-            return Ok(newCase);
+            return Ok(new CaseDto(newCase));
         }
         catch {
             await transaction.RollbackAsync();
