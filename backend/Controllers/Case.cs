@@ -65,8 +65,13 @@ public class CaseController : ControllerBase {
     }
 
     [HttpPost("create")]
-    public async Task<IActionResult> Create([FromBody] CaseCreateDto req)
+    [RequestSizeLimit(150_000_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 150_000_000)]
+    public async Task<IActionResult> Create([FromForm] CaseCreateDto req)
     {
+        if (req.Images == null || req.Images.Count == 0)
+            return BadRequest("At least one image is required");
+
         using var transaction = await _db.Database.BeginTransactionAsync();
 
         try {
