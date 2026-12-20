@@ -77,7 +77,7 @@ public class CaseController : ControllerBase {
         try {
             var newCase = new Case {
                 CreatedAt = DateTime.UtcNow,
-                Note = req.Note,
+                Note = req.Note ?? string.Empty,
                 PatientId = req.PatientId,
                 ReviewerId = req.ReviewerId,
                 StatusId = StatusIds.Pending.Id,
