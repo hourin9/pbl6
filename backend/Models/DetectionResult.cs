@@ -7,15 +7,15 @@ public class DetectionResult {
     public ScanImage? ScanImage {get; set;}
 
     public required bool HasHemorrhage {get; set;}
-    public required string HemorrhageType {get; set;}
-    public required string Location {get; set;}
+    public string? HemorrhageType {get; set;}
+    public string? Location {get; set;}
 
     // MM3
-    public required float Volume {get; set;}
+    public float? Volume {get; set;}
 
     public required float Confidence {get; set;}
-    public required string HeatmapPath {get; set;}
+    public string? HeatmapPath {get; set;}
 
-    public DateTime CreatedAt {get; set;} = DateTime.Now;
+    public DateTime CreatedAt {get; set;} = DateTime.UtcNow;
 }
 
