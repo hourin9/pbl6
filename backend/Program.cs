@@ -3,10 +3,24 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 using PBL6.Services;
+using PBL6.Services.Ai;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<ScanImageService>();
+
+// AI server integration (see ai-backend-contract.md)
+builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.Section));
+var aiOpts = builder.Configuration.GetSection(AiOptions.Section).Get<AiOptions>() ?? new AiOptions();
+if (aiOpts.UseMock)
+    builder.Services.AddScoped<IAiService, MockAiService>();
+else    // Add Http service here
+    throw new ArgumentException("unimplemented");
+/*
+    builder.Services.AddHttpClient<IAiService, HttpAiService>(
+        c => c.Timeout = TimeSpan.FromSeconds(aiOpts.TimeoutSeconds));
+*/
+builder.Services.AddHostedService<AiWorker>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews()
@@ -47,6 +61,10 @@ app.UseSwaggerUI();
 
 using (var scope = app.Services.CreateScope()) {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    DbUtils.NukeRestart(db);
+    DbUtils.FillReviewStatus(db);
+    DbUtils.FillDefaultDepartments(db);
+    DbUtils.FillDefaultAccounts(db);
 }
 
 // Configure the HTTP request pipeline.
