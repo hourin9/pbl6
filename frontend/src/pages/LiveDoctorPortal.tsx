@@ -9,7 +9,6 @@ import {
   getPatients,
   logout,
   submitCaseReview,
-  uploadScanImage,
   type ApiPatient,
   type ApiScanImage,
   type DashboardCase,
@@ -346,23 +345,6 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
       setPatientDetailLoading(false);
     }
   }, []);
-
-  const handleUploadStandalone = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!uploadFile) return;
-    setUploadLoading(true);
-    setUploadError("");
-    setUploadedImage(null);
-    try {
-      const res = await uploadScanImage(uploadFile);
-      setUploadedImage(res);
-      if (res.id) setImageIdInput(String(res.id));
-    } catch (cause) {
-      setUploadError(cause instanceof Error ? cause.message : "Upload ảnh thất bại.");
-    } finally {
-      setUploadLoading(false);
-    }
-  }, [uploadFile]);
 
   const handleFetchImage = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

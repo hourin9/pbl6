@@ -330,26 +330,6 @@ export async function getUser(id: number): Promise<ApiUser> {
   return mapApiUser(response);
 }
 
-/** ImageController.Upload expects multipart/form-data with field name `f`. */
-export async function uploadScanImage(file: File): Promise<ApiScanImage> {
-  const formData = new FormData();
-  formData.append("f", file);
-  const response = await request<unknown>("/api/Image/upload", {
-    method: "POST",
-    body: formData,
-  });
-  const record = isRecord(response) ? response : {};
-  const rawId = field(record, "id", "Id");
-  const rawCaseId = field(record, "caseId", "CaseId");
-  const rawUploaderId = field(record, "uploaderId", "UploaderId");
-  return {
-    id: typeof rawId === "number" ? rawId : undefined,
-    filePath: String(field(record, "filePath", "FilePath") ?? "") || undefined,
-    caseId: typeof rawCaseId === "number" ? rawCaseId : undefined,
-    uploaderId: typeof rawUploaderId === "number" ? rawUploaderId : undefined,
-  };
-}
-
 export function getScanImageUrl(id: number): string {
   return `${API_BASE_URL}/api/Image/${id}`;
 }
