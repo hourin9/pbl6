@@ -32,6 +32,17 @@ public class CaseController : ControllerBase {
         return Ok(new CaseDto(cas));
     }
 
+    [HttpGet("{id:int}/images")]
+    public async Task<ActionResult<ICollection<ScanImageDto>>> GetImages(int id)
+    {
+        var imgs = await _db.ScanImages
+            .Where(i => i.CaseId == id)
+            .Select(i => new ScanImageDto(i))
+            .ToListAsync();
+
+        return Ok(imgs);
+    }
+
     [HttpPost("{id:int}/approve")]
     public async Task<IActionResult> Approve(int id, [FromBody] string note)
     {
