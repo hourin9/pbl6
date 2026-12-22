@@ -6,7 +6,9 @@
   SLEEP=200 python3 fake_ai.py            # predict hangs 200s (tests the timeout)
   API_KEY=secret PORT=8000 python3 fake_ai.py
 """
-import json, os, re, time, base64
+import json, os, time, base64
+from email import message_from_bytes
+from email.policy import HTTP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 API_KEY = os.environ.get("API_KEY", "test-key")
@@ -79,11 +81,18 @@ class H(BaseHTTPRequestHandler):
         if FAIL_STATUS:
             return self._error(FAIL_STATUS, "SLICE_UNREADABLE", "fake failure")
 
-        # Pull the form fields straight out of the raw multipart body (no parser needed).
-        case_id = (re.search(rb'name="case_id"\r\n\r\n([^\r]*)', body) or [None, b"0"])[1].decode()
-        m = re.search(rb'name="scan_image_ids"\r\n\r\n(\[.*?\])', body, re.S)
-        ids = json.loads(m.group(1)) if m else []
-        n_files = body.count(b'name="files"')
+        # Parse the multipart body properly: clients may or may not quote field names.
+        head = b"Content-Type: " + self.headers.get("Content-Type", "").encode() + b"\r\n\r\n"
+        parts = message_from_bytes(head + body, policy=HTTP).get_payload()
+        fields, n_files = {}, 0
+        for part in parts if isinstance(parts, list) else []:
+            name = part.get_param("name", header="content-disposition")
+            if name == "files":
+                n_files += 1
+            else:
+                fields[name] = part.get_payload(decode=True).decode()
+        case_id = fields.get("case_id", "0")
+        ids = json.loads(fields.get("scan_image_ids", "[]"))
         print(f"[fake-ai] case={case_id} ids={ids} files={n_files}", flush=True)
         if not ids or len(ids) != n_files:
             return self._error(400, "INVALID_REQUEST", "scan_image_ids missing or != number of files", case_id)
