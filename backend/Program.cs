@@ -14,12 +14,9 @@ builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions
 var aiOpts = builder.Configuration.GetSection(AiOptions.Section).Get<AiOptions>() ?? new AiOptions();
 if (aiOpts.UseMock)
     builder.Services.AddScoped<IAiService, MockAiService>();
-else    // Add Http service here
-    throw new ArgumentException("unimplemented");
-/*
+else
     builder.Services.AddHttpClient<IAiService, HttpAiService>(
         c => c.Timeout = TimeSpan.FromSeconds(aiOpts.TimeoutSeconds));
-*/
 builder.Services.AddHostedService<AiWorker>();
 
 // Add services to the container.
