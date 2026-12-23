@@ -27,6 +27,20 @@ public class ImageController : ControllerBase {
         return File(result, "application/dicom");
     }
 
+    [HttpGet("{id:int}/heatmap")]
+    public async Task<IActionResult> GetHeatmap(int id)
+    {
+        var path = await _db.DetectionResults
+            .Where(r => r.ScanImageId == id)
+            .Select(r => r.HeatmapPath)
+            .FirstOrDefaultAsync();
+
+        if (path == null || !System.IO.File.Exists(path))
+            return NotFound();
+
+        return PhysicalFile(path, "image/png");
+    }
+
     private readonly AppDbContext _db;
     private readonly ScanImageService _imgServ;
 }
