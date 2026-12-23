@@ -1,0 +1,31 @@
+namespace PBL6.Dtos;
+
+public class DetectionResultDto {
+    public DetectionResultDto() {}
+
+    public DetectionResultDto(Models.DetectionResult a)
+    {
+        HasHemorrhage = a.HasHemorrhage;
+        HemorrhageType = a.HemorrhageType;
+        Location = a.Location;
+
+        Volume = a.Volume;
+        Confidence = a.Confidence;
+        HeatmapPath = a.HeatmapPath;
+
+        CreatedAt = a.CreatedAt;
+    }
+
+    public bool HasHemorrhage {get; set;}
+    public string? HemorrhageType {get; set;}
+    public string? Location {get; set;}
+
+    // MM3
+    public float? Volume {get; set;}
+
+    public float Confidence {get; set;}
+    public string? HeatmapPath {get; set;}
+
+    public DateTime CreatedAt {get; set;}
+}
+
