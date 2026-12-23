@@ -58,10 +58,13 @@ app.UseSwaggerUI();
 
 using (var scope = app.Services.CreateScope()) {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    DbUtils.NukeRestart(db);
-    DbUtils.FillReviewStatus(db);
-    DbUtils.FillDefaultDepartments(db);
-    DbUtils.FillDefaultAccounts(db);
+
+    if (Environment.GetEnvironmentVariable("NUKE") == "1") {
+        DbUtils.NukeRestart(db);
+        DbUtils.FillReviewStatus(db);
+        DbUtils.FillDefaultDepartments(db);
+        DbUtils.FillDefaultAccounts(db);
+    }
 }
 
 // Configure the HTTP request pipeline.
