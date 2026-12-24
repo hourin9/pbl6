@@ -52,6 +52,9 @@ public class CaseController : ControllerBase {
         if (cas == null)
             return NotFound();
 
+        if (cas.StatusId != StatusIds.Done.Id)
+            return Conflict("Can only mark Done cases");
+
         cas.ReviewStatus = await _db.ReviewStatuses
             .FindAsync(Models.StatusIds.Confirmed.Id);
 
@@ -67,6 +70,9 @@ public class CaseController : ControllerBase {
         var cas = await _db.Cases.FindAsync(id);
         if (cas == null)
             return NotFound();
+
+        if (cas.StatusId != StatusIds.Done.Id)
+            return Conflict("Can only mark Done cases");
 
         cas.ReviewStatus = await _db.ReviewStatuses
             .FindAsync(Models.StatusIds.Denied.Id);
