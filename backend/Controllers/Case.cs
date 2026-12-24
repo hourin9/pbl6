@@ -36,7 +36,9 @@ public class CaseController : ControllerBase {
     public async Task<ActionResult<ICollection<ScanImageDto>>> GetImages(int id)
     {
         var imgs = await _db.ScanImages
+            .Include(i => i.Result)
             .Where(i => i.CaseId == id)
+            .OrderBy(i => i.Id)
             .Select(i => new ScanImageDto(i))
             .ToListAsync();
 

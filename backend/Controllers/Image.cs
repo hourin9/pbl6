@@ -41,19 +41,6 @@ public class ImageController : ControllerBase {
         return PhysicalFile(path, "image/png");
     }
 
-    [HttpGet("{id:int}/result")]
-    public async Task<IActionResult> GetDetectionResult(int id)
-    {
-        var res = await _db.DetectionResults
-            .Where(r => r.ScanImageId == id)
-            .FirstOrDefaultAsync();
-
-        if (res == null)
-            return NotFound();
-
-        return Ok(new Dtos.DetectionResultDto(res));
-    }
-
     private readonly AppDbContext _db;
     private readonly ScanImageService _imgServ;
 }
