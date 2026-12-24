@@ -77,6 +77,24 @@ public class CaseController : ControllerBase {
         return Ok();
     }
 
+    [HttpPost("{id:int}/retry")]
+    public async Task<IActionResult> Retry(int id)
+    {
+        int updated = await _db.Cases
+            .Where(c => c.Id == id && c.StatusId == StatusIds.Failed.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(
+                    c => c.StatusId, StatusIds.Pending.Id
+                )
+            );
+
+        if (updated == 1)
+            return Accepted();
+
+        return await _db.Cases.AnyAsync(c => c.Id == id)
+            ? Conflict("Only failed cases can be retried")
+            : NotFound();
+    }
+
     [HttpPost("create")]
     [RequestSizeLimit(150_000_000)]
     [RequestFormLimits(MultipartBodyLengthLimit = 150_000_000)]
