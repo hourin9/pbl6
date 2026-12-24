@@ -22,8 +22,16 @@ public class QueueController : ControllerBase {
         => Ok(await FilterStatus(StatusIds.Pending));
 
     [HttpGet]
+    public async Task<ActionResult<ICollection<CaseDto>>> Processing()
+        => Ok(await FilterStatus(StatusIds.Processing));
+
+    [HttpGet]
     public async Task<ActionResult<ICollection<CaseDto>>> ProcDone()
         => Ok(await FilterStatus(StatusIds.Done));
+
+    [HttpGet]
+    public async Task<ActionResult<ICollection<CaseDto>>> Failed()
+        => Ok(await FilterStatus(StatusIds.Failed));
 
     [HttpGet]
     public async Task<ActionResult<ICollection<CaseDto>>> Denied()
@@ -35,7 +43,7 @@ public class QueueController : ControllerBase {
 
     private async CaseListResult FilterStatus(StTup id)
         => await _db.Cases
-            .Where(c => c.ReviewStatus.Id == id.Id)
+            .Where(c => c.ReviewStatus!.Id == id.Id)
             .Select(c => new CaseDto(c))
             .ToListAsync();
 
