@@ -11,7 +11,9 @@ public class DetectionResultDto {
 
         Volume = a.Volume;
         Confidence = a.Confidence;
-        HeatmapPath = a.HeatmapPath;
+
+        ScanImageId = a.ScanImageId;
+        HasHeatmap = a.HeatmapPath != null;
 
         CreatedAt = a.CreatedAt;
     }
@@ -24,7 +26,9 @@ public class DetectionResultDto {
     public float? Volume {get; set;}
 
     public float Confidence {get; set;}
-    public string? HeatmapPath {get; set;}
+
+    public int ScanImageId {get; set;}
+    public bool HasHeatmap {get; set;}
 
     public DateTime CreatedAt {get; set;}
 }
