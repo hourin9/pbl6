@@ -1,5 +1,5 @@
 export type PriorityLevel = "emergency" | "review" | "none";
-export type ReviewStatus = "pending" | "confirmed" | "rejected";
+export type ReviewStatus = "pending" | "processing" | "done" | "failed" | "denied" | "confirmed";
 export type ScanStatus = "pending" | "processing" | "done" | "failed";
 export type UserRole = "doctor" | "admin" | "nurse";
 export type ShiftStatus = "on_duty" | "off_duty";

@@ -31,11 +31,24 @@ const EMPTY_QUEUES: QueueOverview = {
   all: [],
 };
 
-const statusLabel = (status: ReviewStatus) =>
-  status === "confirmed" ? "Đã xác nhận" : status === "rejected" ? "Từ chối" : "Chờ xử lý";
-
-const statusStyle = (status: ReviewStatus) =>
-  status === "confirmed" ? "text-[#22c55e]" : status === "rejected" ? "text-[#ef4444]" : "text-[#f97316]";
+const statusLabels: Record<ReviewStatus, string> = {
+  pending: "Chờ AI xử lý",
+  processing: "AI đang xử lý",
+  done: "Chờ bác sĩ duyệt",
+  failed: "AI xử lý lỗi",
+  denied: "Không xuất huyết",
+  confirmed: "Xác nhận xuất huyết",
+};
+const statusStyles: Record<ReviewStatus, string> = {
+  pending: "text-[#94aec8]",
+  processing: "text-[#0ea5e9]",
+  done: "text-[#f97316]",
+  failed: "text-[#ef4444]",
+  denied: "text-[#22c55e]",
+  confirmed: "text-[#ef4444]",
+};
+const statusLabel = (status: ReviewStatus) => statusLabels[status];
+const statusStyle = (status: ReviewStatus) => statusStyles[status];
 
 const queueStageLabel = (stage?: QueueStatusKey) => {
   switch (stage) {
@@ -273,7 +286,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
     });
   }, [caseIdInput, openCase]);
 
-  const handleReview = useCallback(async (decision: "confirmed" | "rejected") => {
+  const handleReview = useCallback(async (decision: "confirmed" | "denied") => {
     if (!selectedCase?.apiId) return;
     setReviewLoading(true);
     setReviewError("");
@@ -523,7 +536,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
                   <button
                     type="button"
                     disabled={reviewLoading}
-                    onClick={() => void handleReview("rejected")}
+                    onClick={() => void handleReview("denied")}
                     className="inline-flex items-center gap-2 rounded-xl bg-[#dc2626] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#b91c1c] disabled:opacity-50"
                   >
                     <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">

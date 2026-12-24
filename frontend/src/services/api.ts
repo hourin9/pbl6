@@ -155,11 +155,8 @@ function parseReviewStatus(value: unknown, fallbackStatus: ReviewStatus = "pendi
   if (value === undefined || value === null) return fallbackStatus;
   const status = isRecord(value) ? String(field(value, "name", "Name") ?? "") : String(value);
   const normalized = status.trim().toLowerCase();
-  if (!normalized) return fallbackStatus;
-  if (normalized.includes("denied") || normalized.includes("reject")) return "rejected";
-  if (normalized.includes("confirm") || normalized === "approved") return "confirmed";
-  if (normalized.includes("pending") || normalized.includes("done") || normalized.includes("process")) return "pending";
-  return fallbackStatus;
+  const known: ReviewStatus[] = ["pending", "processing", "done", "failed", "denied", "confirmed"];
+  return known.find(item => item === normalized) ?? fallbackStatus;
 }
 
 export function mapApiCase(
@@ -217,9 +214,9 @@ function responseRows(response: unknown, errorLabel = "API"): unknown[] {
 
 const queueStatusMap: Record<QueueStatusKey, ReviewStatus> = {
   Pending: "pending",
-  ProcDone: "pending",
+  ProcDone: "done",
   Confirmed: "confirmed",
-  Denied: "rejected",
+  Denied: "denied",
 };
 
 export async function getQueueCases(queue: QueueStatusKey): Promise<DashboardCase[]> {
@@ -275,7 +272,7 @@ export async function createCase(payload: CreateCasePayload): Promise<DashboardC
 /**
  * PBL6 has approve/deny POST routes.
  */
-export async function submitCaseReview(id: number, decision: "confirmed" | "rejected", note: string): Promise<void> {
+export async function submitCaseReview(id: number, decision: "confirmed" | "denied", note: string): Promise<void> {
   await request<void>(`/api/Case/${id}/${decision === "confirmed" ? "approve" : "deny"}`, {
     method: "POST",
     body: JSON.stringify(note),
