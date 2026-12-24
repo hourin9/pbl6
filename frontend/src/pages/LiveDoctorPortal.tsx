@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ScanGallery from "../components/ScanGallery";
 import type { PriorityLevel, ReviewStatus, User } from "../types/models";
 import {
   createCase,
@@ -467,46 +468,13 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
                   <div className="font-mono-data text-[11px] text-[#64849e]">THỜI GIAN DUYỆT</div>
                   <div className="mt-1 text-sm text-[#94aec8]">{formatDateTime(detail.reviewed_at)}</div>
                 </div>
-                <div>
-                  <div className="font-mono-data text-[11px] text-[#64849e]">SỐ ẢNH SCAN</div>
-                  <div className="mt-1 text-sm font-medium">{detail.scan_count} ảnh</div>
-                </div>
                 <div className="sm:col-span-2">
                   <div className="font-mono-data text-[11px] text-[#64849e]">GHI CHÚ HIỆN TẠI</div>
                   <div className="mt-1 whitespace-pre-wrap text-sm text-[#94aec8]">{detail.doctor_note || "Chưa có ghi chú"}</div>
                 </div>
               </section>
 
-              {detail.scans.length > 0 ? (
-                <section className="space-y-3 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6">
-                  <div className="font-mono-data text-xs text-[#64849e]">DANH SÁCH ẢNH CT ({detail.scans.length})</div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {detail.scans.map(scan => (
-                      <div key={scan.id} className="flex items-center justify-between rounded-xl border border-[#1a2e4a] p-3.5 text-sm">
-                        <span className="truncate font-mono-data text-xs">{scan.file_path || `Scan #${scan.id}`}</span>
-                        {/^\d+$/.test(scan.id) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setImageIdInput(scan.id);
-                              setSelectedCase(null);
-                              setDetail(null);
-                              setTab("images");
-                            }}
-                            className="text-xs font-semibold text-[#0ea5e9] hover:underline"
-                          >
-                            Mở ảnh →
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ) : (
-                <div className="rounded-xl border border-dashed border-[#1a2e4a] p-4 text-xs text-[#64849e]">
-                  Backend CaseDto hiện chưa trả kèm danh sách ảnh scan trong chi tiết Ca.
-                </div>
-              )}
+              {current.apiId && <ScanGallery key={current.apiId} caseId={current.apiId} />}
 
               <section className="space-y-4 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6">
                 <div>

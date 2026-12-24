@@ -335,6 +335,10 @@ export async function getUser(id: number): Promise<ApiUser> {
   return mapApiUser(response);
 }
 
+export function getCaseImages(caseId: number): Promise<{ id: number }[]> {
+  return request(`/api/Case/${caseId}/images`);
+}
+
 export function getScanImageUrl(id: number): string {
   return `${API_BASE_URL}/api/Image/${id}`;
 }
