@@ -29,6 +29,8 @@ type Tab = "dashboard" | "users" | "config" | "system";
 
 const EMPTY_QUEUES: QueueOverview = {
   pending: [],
+  processing: [],
+  failed: [],
   procDone: [],
   confirmed: [],
   denied: [],

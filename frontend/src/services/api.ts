@@ -3,7 +3,7 @@ import type { Case, PriorityLevel, ReviewStatus, User } from "../types/models";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 type JsonRecord = Record<string, unknown>;
 
-export type QueueStatusKey = "Pending" | "ProcDone" | "Confirmed" | "Denied";
+export type QueueStatusKey = "Pending" | "Processing" | "Failed" | "ProcDone" | "Confirmed" | "Denied";
 
 export interface DashboardCase extends Case {
   apiId?: number;
@@ -41,6 +41,8 @@ export interface CreateCasePayload {
 
 export interface QueueOverview {
   pending: DashboardCase[];
+  processing: DashboardCase[];
+  failed: DashboardCase[];
   procDone: DashboardCase[];
   confirmed: DashboardCase[];
   denied: DashboardCase[];
@@ -214,6 +216,8 @@ function responseRows(response: unknown, errorLabel = "API"): unknown[] {
 
 const queueStatusMap: Record<QueueStatusKey, ReviewStatus> = {
   Pending: "pending",
+  Processing: "processing",
+  Failed: "failed",
   ProcDone: "done",
   Confirmed: "confirmed",
   Denied: "denied",
@@ -228,18 +232,22 @@ export async function getQueueCases(queue: QueueStatusKey): Promise<DashboardCas
 }
 
 export async function getAllQueueCases(): Promise<QueueOverview> {
-  const [pending, procDone, confirmed, denied] = await Promise.all([
+  const [pending, procDone, confirmed, denied, processing, failed] = await Promise.all([
     getQueueCases("Pending"),
     getQueueCases("ProcDone"),
     getQueueCases("Confirmed"),
     getQueueCases("Denied"),
+    getQueueCases("Processing"),
+    getQueueCases("Failed"),
   ]);
   return {
     pending,
+    processing,
+    failed,
     procDone,
     confirmed,
     denied,
-    all: [...procDone, ...pending, ...confirmed, ...denied],
+    all: [...procDone, ...pending, ...processing, ...failed, ...confirmed, ...denied],
   };
 }
 

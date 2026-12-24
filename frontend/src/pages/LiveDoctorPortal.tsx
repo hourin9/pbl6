@@ -25,6 +25,8 @@ type DoctorTab = "queue" | "create" | "history" | "patients" | "images";
 
 const EMPTY_QUEUES: QueueOverview = {
   pending: [],
+  processing: [],
+  failed: [],
   procDone: [],
   confirmed: [],
   denied: [],
@@ -53,6 +55,8 @@ const statusStyle = (status: ReviewStatus) => statusStyles[status];
 const queueStageLabel = (stage?: QueueStatusKey) => {
   switch (stage) {
     case "Pending": return "Chờ AI xử lý";
+    case "Processing": return "AI đang xử lý";
+    case "Failed": return "AI xử lý lỗi";
     case "ProcDone": return "Chờ bác sĩ duyệt";
     case "Confirmed": return "Đã xác nhận";
     case "Denied": return "Đã từ chối";
@@ -852,7 +856,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="font-mono-data text-xs text-[#64849e]">GET /api/Queue/Pending · ProcDone · Confirmed · Denied</p>
+                <p className="font-mono-data text-xs text-[#64849e]">GET /api/Queue/Pending · Processing · ProcDone · Failed · Confirmed · Denied</p>
                 <h2 className="mt-1 font-display text-2xl">Lịch sử Ca bệnh</h2>
               </div>
               <div className="flex flex-wrap gap-2.5">
@@ -864,6 +868,8 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
                   <option value="all">Tất cả hàng đợi ({queues.all.length})</option>
                   <option value="ProcDone">ProcDone ({queues.procDone.length})</option>
                   <option value="Pending">Pending ({queues.pending.length})</option>
+                  <option value="Processing">Processing ({queues.processing.length})</option>
+                  <option value="Failed">Failed ({queues.failed.length})</option>
                   <option value="Confirmed">Confirmed ({queues.confirmed.length})</option>
                   <option value="Denied">Denied ({queues.denied.length})</option>
                 </select>
