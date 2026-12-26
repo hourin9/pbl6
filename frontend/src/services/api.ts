@@ -345,6 +345,22 @@ export interface CaseImage {
   } | null;
 }
 
+export interface CaseAlert {
+  id: number;
+  caseId: number;
+  sentAt: string;
+}
+
+export const alertHubUrl = `${API_BASE_URL}/hubs/alerts`;
+
+export function getAlerts(): Promise<CaseAlert[]> {
+  return request("/api/Alert");
+}
+
+export function acknowledgeAlert(id: number): Promise<void> {
+  return request(`/api/Alert/${id}/ack`, { method: "POST" });
+}
+
 export function getCaseImages(caseId: number): Promise<CaseImage[]> {
   return request(`/api/Case/${caseId}/images`);
 }

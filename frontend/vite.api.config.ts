@@ -11,6 +11,12 @@ export default defineConfig(env => {
           changeOrigin: true,
           secure: false,
         },
+        "/hubs": {
+          target: process.env.VITE_API_PROXY_TARGET || "http://localhost:5134",
+          changeOrigin: true,
+          secure: false,
+          ws: true,
+        },
       },
     },
   });

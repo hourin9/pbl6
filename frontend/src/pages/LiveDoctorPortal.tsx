@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ScanGallery from "../components/ScanGallery";
+import AlertPanel from "../components/AlertPanel";
 import type { PriorityLevel, ReviewStatus, User } from "../types/models";
 import {
   createCase,
@@ -412,10 +413,18 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
 
   const userInitial = (user.full_name.trim().split(" ").pop()?.[0] ?? "B").toUpperCase();
 
+  const alertPanel = (
+    <AlertPanel
+      onNewAlert={() => void loadQueues()}
+      onOpen={id => void getCaseDetails(id).then(openCase).catch(() => void loadQueues())}
+    />
+  );
+
   if (selectedCase) {
     const current = detail ?? selectedCase;
     return (
       <div className="min-h-screen bg-[#04091a] text-[#e8edf5]">
+        {alertPanel}
         <header className="sticky top-0 z-10 border-b border-[#1a2e4a] bg-[#04091a]/95 px-6 py-4">
           <div className="mx-auto flex max-w-5xl items-center gap-4">
             <button
@@ -1105,6 +1114,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
           </div>
         )}
       </main>
+      {alertPanel}
     </div>
   );
 }
