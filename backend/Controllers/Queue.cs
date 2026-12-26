@@ -43,6 +43,8 @@ public class QueueController : ControllerBase {
 
     private async CaseListResult FilterStatus(StTup id)
         => await _db.Cases
+            .Include(c => c.Patient)
+            .Include(c => c.ReviewStatus)
             .Where(c => c.ReviewStatus!.Id == id.Id)
             .Select(c => new CaseDto(c))
             .ToListAsync();

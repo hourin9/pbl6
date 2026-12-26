@@ -32,6 +32,10 @@ public class CaseController : ControllerBase {
         return Ok(new CaseDto(cas));
     }
 
+    [HttpGet("{id:int}/icount")]
+    public async Task<ActionResult<int>> ImageCount(int id)
+        => await _db.ScanImages.CountAsync(i => i.CaseId == id);
+
     [HttpGet("{id:int}/images")]
     public async Task<ActionResult<ICollection<ScanImageDto>>> GetImages(int id)
     {
