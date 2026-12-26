@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 # Uploaded scan images
 wwwroot/uploads
 data/
+
+*.patch
+*.tar
