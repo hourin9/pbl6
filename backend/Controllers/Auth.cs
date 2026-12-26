@@ -26,6 +26,9 @@ public class AuthController : ControllerBase {
         if (m.Password != usr.PasswordHash)
             return Unauthorized("Invalid username or password");
 
+        usr.OnShift = true;
+        await _db.SaveChangesAsync();
+
         var claims = new List<Claim> {
             new Claim(ClaimTypes.NameIdentifier, usr.Id.ToString()),
             new Claim(ClaimTypes.Name, usr.Name),
@@ -48,6 +51,12 @@ public class AuthController : ControllerBase {
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
+        if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) {
+            await _db.Users
+                .Where(u => u.Id == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.OnShift, false));
+        }
+
         await HttpContext.SignOutAsync(
             CookieAuthenticationDefaults.AuthenticationScheme
         );
