@@ -69,6 +69,7 @@ class DbUtils {
             DepartmentId = tmp.Id,
             PasswordHash = "cisco123",
             IsAdmin = false,
+            OnShift = true,
         };
 
         db.Users.Add(doc);

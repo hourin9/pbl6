@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
+using PBL6.Hubs;
 using PBL6.Services;
 using PBL6.Services.Ai;
 
@@ -18,6 +19,7 @@ else
     builder.Services.AddHttpClient<IAiService, HttpAiService>(
         c => c.Timeout = TimeSpan.FromSeconds(aiOpts.TimeoutSeconds));
 builder.Services.AddHostedService<AiWorker>();
+builder.Services.AddSignalR();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews()
@@ -83,6 +85,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapHub<AlertHub>("/hubs/alerts");
 
 app.MapControllerRoute(
     name: "default",

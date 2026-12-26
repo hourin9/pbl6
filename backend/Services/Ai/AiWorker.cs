@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using PBL6.Hubs;
 using PBL6.Models;
 
 namespace PBL6.Services.Ai;
@@ -11,11 +13,13 @@ public class AiWorker : BackgroundService {
     public AiWorker(
         IServiceScopeFactory scopes,
         IOptions<AiOptions> opts,
-        ILogger<AiWorker> log)
+        ILogger<AiWorker> log,
+        IHubContext<AlertHub> hub)
     {
         _scopes = scopes;
         _o = opts.Value;
         _log = log;
+        _hub = hub;
     }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -91,11 +95,29 @@ public class AiWorker : BackgroundService {
             c.PriorityLevel = mapped.PriorityLevel;
             c.StatusId = done;
 
+            var alerted = new List<int>();
+            if (mapped.PriorityLevel == AiResultMapper.PriorityUrgent) {
+                // On-shift doctors who have not been alerted about this case yet
+                alerted = await db.Users
+                    .Where(u => u.OnShift && !u.IsAdmin
+                        && !db.Alerts.Any(a => a.CaseId == caseId && a.SentToId == u.Id))
+                    .Select(u => u.Id)
+                    .ToListAsync(ct);
+
+                db.Alerts.AddRange(alerted.Select(userId => new Alert {
+                    CaseId = caseId,
+                    SentToId = userId,
+                    SentAt = DateTime.UtcNow,
+                }));
+            }
+
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
 
             _log.LogInformation("Case {CaseId}: done, {N} results, priority {P}",
                 caseId, mapped.Results.Count, mapped.PriorityLevel);
+
+            await NotifyAsync(caseId, alerted, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) {
             // App is shutting down: put the case back so it is retried on next start.
@@ -109,6 +131,21 @@ public class AiWorker : BackgroundService {
         }
 
         return true;
+    }
+
+    // The alerts are already saved, so a failed push must not fail the case.
+    private async Task NotifyAsync(int caseId, List<int> userIds, CancellationToken ct)
+    {
+        if (userIds.Count == 0) return;
+
+        try {
+            await _hub.Clients
+                .Users(userIds.Select(id => id.ToString()).ToList())
+                .SendAsync("NewAlert", new { caseId }, ct);
+        }
+        catch (Exception ex) {
+            _log.LogWarning(ex, "Case {CaseId}: could not push alert", caseId);
+        }
     }
 
     private static Task<int> SetStatusAsync(AppDbContext db, int caseId, int status)
@@ -135,5 +172,6 @@ public class AiWorker : BackgroundService {
     private readonly IServiceScopeFactory _scopes;
     private readonly AiOptions _o;
     private readonly ILogger<AiWorker> _log;
+    private readonly IHubContext<AlertHub> _hub;
 }
 
