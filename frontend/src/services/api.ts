@@ -231,6 +231,18 @@ export async function getQueueCases(queue: QueueStatusKey): Promise<DashboardCas
   );
 }
 
+// The queue response has no image count, so ask for it case by case.
+async function addImageCounts(cases: DashboardCase[]): Promise<void> {
+  await Promise.all(cases.map(async item => {
+    if (!item.apiId) return;
+    try {
+      item.scan_count = Number(await request<number>(`/api/Case/${item.apiId}/icount`));
+    } catch {
+      // Keep the queue usable if the count cannot be loaded.
+    }
+  }));
+}
+
 export async function getAllQueueCases(): Promise<QueueOverview> {
   const [pending, procDone, confirmed, denied, processing, failed] = await Promise.all([
     getQueueCases("Pending"),
@@ -240,6 +252,7 @@ export async function getAllQueueCases(): Promise<QueueOverview> {
     getQueueCases("Processing"),
     getQueueCases("Failed"),
   ]);
+  await addImageCounts([pending, processing, failed, procDone, confirmed, denied].flat());
   return {
     pending,
     processing,

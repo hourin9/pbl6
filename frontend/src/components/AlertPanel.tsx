@@ -64,7 +64,7 @@ export default function AlertPanel({ onNewAlert, onOpen }: Props) {
   if (alerts.length === 0 && !error) return null;
 
   return (
-    <aside aria-live="assertive" className="fixed bottom-4 right-4 z-50 max-h-[60vh] w-80 space-y-2 overflow-y-auto rounded-xl border border-[#ef4444]/40 bg-[#0b1229] p-3 text-xs shadow-lg">
+    <aside aria-live="assertive" className="fixed bottom-20 right-4 z-[90] max-h-[60vh] w-80 space-y-2 overflow-y-auto rounded-xl border border-[#ef4444]/40 bg-[#0b1229] p-3 text-xs shadow-lg">
       {error && <p className="text-[#f97316]">{error}</p>}
       {alerts.length > 0 && <p className="font-semibold text-[#ef4444]">Cảnh báo khẩn cấp ({alerts.length})</p>}
       {alerts.map(alert => (
