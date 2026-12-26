@@ -39,10 +39,9 @@ public class CaseController : ControllerBase {
             .Include(i => i.Result)
             .Where(i => i.CaseId == id)
             .OrderBy(i => i.Id)
-            .Select(i => new ScanImageDto(i))
             .ToListAsync();
 
-        return Ok(imgs);
+        return Ok(imgs.Select(i => new ScanImageDto(i)));
     }
 
     [HttpPost("{id:int}/approve")]
