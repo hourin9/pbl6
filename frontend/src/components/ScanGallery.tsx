@@ -1,110 +1,205 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Enums, RenderingEngine, cache, init as initCore, utilities, type Types } from "@cornerstonejs/core";
+import dicomImageLoader from "@cornerstonejs/dicom-image-loader";
+import dicomParser from "dicom-parser";
 import { getCaseImages, getScanImageUrl, type CaseImage } from "../services/api";
 
-interface Scan {
+interface Slice {
   id: number;
   result: CaseImage["result"];
-  url?: string;
-  heatmapUrl?: string;
-  error?: string;
+  imageId: string;
+  position: number;
 }
 
-// The backend labels every scan application/dicom, so look at the first bytes instead.
-async function loadImage(path: string, signal: AbortSignal): Promise<{ url?: string; error?: string }> {
+const windows = {
+  brain: { label: "Nhu mô não", width: 80, center: 40 },
+  subdural: { label: "Dưới màng cứng", width: 200, center: 80 },
+  bone: { label: "Xương", width: 2800, center: 600 },
+};
+type WindowName = keyof typeof windows;
+
+let setup: Promise<void> | undefined;
+function initCornerstone() {
+  setup ??= Promise.resolve(initCore()).then(() => { dicomImageLoader.init(); });
+  return setup;
+}
+
+// Where the slice sits along the scan axis, falling back to its instance number.
+function slicePosition(bytes: Uint8Array): number {
+  const data = dicomParser.parseDicom(bytes, { untilTag: "x7fe00010" });
+  const origin = data.string("x00200032")?.split("\\").map(Number);
+  const axes = data.string("x00200037")?.split("\\").map(Number);
+  if (origin?.length === 3 && axes?.length === 6) {
+    const [a, b, c, d, e, f] = axes;
+    return origin[0] * (b * f - c * e) + origin[1] * (c * d - a * f) + origin[2] * (a * e - b * d);
+  }
+  return data.intString("x00200013") ?? 0;
+}
+
+async function loadSlice(image: CaseImage, signal: AbortSignal): Promise<Slice | null> {
   try {
-    const res = await fetch(path, { credentials: "include", signal });
-    if (!res.ok) return { error: `Lỗi tải ảnh (HTTP ${res.status})` };
-    const data = await res.arrayBuffer();
-    const [a, b, c, d] = new Uint8Array(data);
-    const type = a === 0x89 && b === 0x50 && c === 0x4e && d === 0x47 ? "image/png"
-      : a === 0xff && b === 0xd8 && c === 0xff ? "image/jpeg"
-      : null;
-    if (!type) return { error: "Chưa hỗ trợ xem file DICOM" };
-    return { url: URL.createObjectURL(new Blob([data], { type })) };
+    const res = await fetch(getScanImageUrl(image.id), { credentials: "include", signal });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const position = slicePosition(new Uint8Array(await blob.arrayBuffer()));
+    if (signal.aborted) return null;
+    const imageId = `wadouri:${URL.createObjectURL(blob)}`;
+    return { id: image.id, result: image.result, imageId, position };
   } catch {
-    return { error: "Không tải được ảnh" };
+    return null; // not a readable DICOM file
   }
 }
 
-function ScanCard({ scan }: { scan: Scan }) {
-  const [showHeatmap, setShowHeatmap] = useState(false);
-  const src = showHeatmap ? scan.heatmapUrl : scan.url;
-  const result = scan.result;
-
-  return (
-    <figure className="rounded-xl border border-[#1a2e4a] p-3">
-      {src
-        ? <img src={src} alt={`Scan #${scan.id}`} className="aspect-square w-full object-contain" />
-        : <div className="flex aspect-square items-center justify-center text-xs text-[#64849e]">{scan.error ?? "Đang tải…"}</div>}
-      <figcaption className="mt-2 space-y-1 text-xs">
-        <div className="font-mono-data text-[#64849e]">Scan #{scan.id}</div>
-        {!result ? (
-          <div className="text-[#64849e]">Chưa có kết quả AI</div>
-        ) : (
-          <div className={result.hasHemorrhage ? "text-[#ef4444]" : "text-[#22c55e]"}>
-            {result.hasHemorrhage ? `Nghi ngờ xuất huyết: ${result.hemorrhageType ?? "không rõ loại"}` : "Không phát hiện xuất huyết"}
-            {` · xác suất ${(result.confidence * 100).toFixed(1)}%`}
-          </div>
-        )}
-        {scan.heatmapUrl && (
-          <button type="button" onClick={() => setShowHeatmap(v => !v)} className="font-semibold text-[#0ea5e9] hover:underline">
-            {showHeatmap ? "Xem ảnh gốc" : "Xem heatmap"}
-          </button>
-        )}
-      </figcaption>
-    </figure>
-  );
-}
-
 export default function ScanGallery({ caseId }: { caseId: number }) {
-  const [scans, setScans] = useState<Scan[] | null>(null);
+  const [slices, setSlices] = useState<Slice[] | null>(null);
+  const [skipped, setSkipped] = useState(0);
+  const [progress, setProgress] = useState("Đang tải…");
   const [error, setError] = useState("");
+  const [index, setIndex] = useState(0);
+  const [windowName, setWindowName] = useState<WindowName>("brain");
+  const [viewport, setViewport] = useState<Types.IStackViewport | null>(null);
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [heatmapUrl, setHeatmapUrl] = useState("");
+  const element = useRef<HTMLDivElement>(null);
 
+  // Download every slice, then order them anatomically.
   useEffect(() => {
     const controller = new AbortController();
-    const urls: string[] = [];
-    setScans(null);
-    setError("");
+    let loaded: Slice[] = [];
+    setSlices(null); setSkipped(0); setError(""); setIndex(0); setProgress("Đang tải…");
 
     (async () => {
+      await initCornerstone();
       const images = await getCaseImages(caseId);
-      if (controller.signal.aborted) return;
-      setScans(images.map(({ id, result }) => ({ id, result })));
-
-      // One at a time, so a large series does not fire dozens of requests at once.
-      for (const { id, result } of images) {
-        const original = await loadImage(getScanImageUrl(id), controller.signal);
-        const heatmap = result?.hasHeatmap
-          ? await loadImage(`${getScanImageUrl(id)}/heatmap`, controller.signal)
-          : {};
-        const loaded: Scan = { id, result, url: original.url, error: original.error, heatmapUrl: heatmap.url };
-        const created = [original.url, heatmap.url].filter((u): u is string => Boolean(u));
-        if (controller.signal.aborted) {
-          created.forEach(url => URL.revokeObjectURL(url));
-          return;
-        }
-        urls.push(...created);
-        setScans(list => list && list.map(s => (s.id === id ? loaded : s)));
+      for (let start = 0; start < images.length && !controller.signal.aborted; start += 6) {
+        const batch = await Promise.all(images.slice(start, start + 6).map(i => loadSlice(i, controller.signal)));
+        loaded.push(...batch.filter((s): s is Slice => s !== null));
+        setProgress(`Đang tải ${Math.min(start + 6, images.length)}/${images.length} ảnh…`);
       }
+      if (controller.signal.aborted) return;
+      loaded = [...loaded].sort((a, b) => a.position - b.position);
+      setSkipped(images.length - loaded.length);
+      setSlices(loaded);
     })().catch((e: unknown) => {
       if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Không tải được danh sách ảnh");
     });
 
     return () => {
       controller.abort();
-      urls.forEach(url => URL.revokeObjectURL(url));
+      loaded.forEach(s => URL.revokeObjectURL(s.imageId.slice("wadouri:".length)));
+      cache.purgeCache();
     };
   }, [caseId]);
 
+  // Create the viewport once there is something to show.
+  useEffect(() => {
+    const node = element.current;
+    if (!node || !slices?.length) return;
+    let cancelled = false;
+    const engineId = `case-${caseId}`;
+    const engine = new RenderingEngine(engineId);
+    engine.enableElement({ viewportId: "slices", element: node, type: Enums.ViewportType.STACK });
+    const stack = engine.getViewport("slices") as Types.IStackViewport;
+    stack.setStack(slices.map(s => s.imageId))
+      .then(() => { if (!cancelled) setViewport(stack); })
+      .catch(() => { if (!cancelled) setError("Không hiển thị được ảnh DICOM"); });
+
+    const resize = new ResizeObserver(() => engine.resize(true, true));
+    resize.observe(node);
+    const wheel = (event: WheelEvent) => {
+      event.preventDefault();
+      setIndex(i => Math.max(0, Math.min(slices.length - 1, i + Math.sign(event.deltaY))));
+    };
+    node.addEventListener("wheel", wheel, { passive: false });
+
+    return () => {
+      cancelled = true;
+      resize.disconnect();
+      node.removeEventListener("wheel", wheel);
+      setViewport(null);
+      engine.destroy();
+    };
+  }, [slices, caseId]);
+
+  // Show the chosen slice with the chosen window.
+  useEffect(() => {
+    if (!viewport) return;
+    const { width, center } = windows[windowName];
+    void viewport.setImageIdIndex(index).then(() => {
+      viewport.setProperties({ voiRange: utilities.windowLevel.toLowHighRange(width, center) });
+      viewport.render();
+    }).catch(() => setError("Không hiển thị được lát này"));
+  }, [viewport, index, windowName]);
+
+  const slice = slices?.[index];
+  const result = slice?.result;
+
+  // Heatmaps are PNG files, fetched only when asked for.
+  useEffect(() => {
+    setHeatmapUrl("");
+    if (!showHeatmap || !slice?.result?.hasHeatmap) return;
+    const controller = new AbortController();
+    let url = "";
+    fetch(`${getScanImageUrl(slice.id)}/heatmap`, { credentials: "include", signal: controller.signal })
+      .then(res => (res.ok ? res.blob() : Promise.reject(new Error())))
+      .then(blob => {
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        setHeatmapUrl(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [showHeatmap, slice]);
+
   return (
-    <section className="space-y-3 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6">
-      <div className="font-mono-data text-xs text-[#64849e]">DANH SÁCH ẢNH CT{scans ? ` (${scans.length})` : ""}</div>
-      {error && <p className="text-xs text-[#ef4444]">{error}</p>}
-      {!error && !scans && <p className="text-xs text-[#64849e]">Đang tải…</p>}
-      {scans?.length === 0 && <p className="text-xs text-[#64849e]">Ca này chưa có ảnh scan.</p>}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {scans?.map(scan => <ScanCard key={scan.id} scan={scan} />)}
-      </div>
+    <section className="space-y-3 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6 text-xs">
+      <div className="font-mono-data text-[#64849e]">ẢNH CT{slices ? ` (${slices.length} lát)` : ""}</div>
+      {error && <p className="text-[#ef4444]">{error}</p>}
+      {!error && !slices && <p className="text-[#64849e]">{progress}</p>}
+      {skipped > 0 && <p className="text-[#f97316]">{skipped} ảnh không tải được hoặc không phải DICOM.</p>}
+      {slices?.length === 0 && skipped === 0 && <p className="text-[#64849e]">Ca này chưa có ảnh scan.</p>}
+
+      {slices && slices.length > 0 && slice && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(windows) as WindowName[]).map(name => (
+              <button key={name} type="button" aria-pressed={name === windowName} onClick={() => setWindowName(name)}
+                className={`rounded-lg border px-3 py-1.5 ${name === windowName ? "border-[#0ea5e9] text-[#0ea5e9]" : "border-[#1a2e4a] text-[#94aec8]"}`}>
+                {windows[name].label}
+              </button>
+            ))}
+            {result?.hasHeatmap && (
+              <button type="button" aria-pressed={showHeatmap} onClick={() => setShowHeatmap(v => !v)}
+                className="ml-auto font-semibold text-[#0ea5e9] hover:underline">
+                {showHeatmap ? "Xem ảnh gốc" : "Xem heatmap"}
+              </button>
+            )}
+          </div>
+
+          <div className="relative mx-auto aspect-square w-full max-w-xl bg-black">
+            <div ref={element} className="h-full w-full" />
+            {heatmapUrl && <img src={heatmapUrl} alt={`Heatmap scan #${slice.id}`} className="absolute inset-0 h-full w-full bg-black object-contain" />}
+          </div>
+
+          <input type="range" min={0} max={slices.length - 1} value={index} disabled={slices.length < 2}
+            onChange={event => setIndex(Number(event.target.value))} aria-label="Chọn lát cắt" className="w-full" />
+
+          <div className="flex flex-wrap justify-between gap-2">
+            <span className="font-mono-data text-[#64849e]">Lát {index + 1}/{slices.length} (Scan #{slice.id})</span>
+            {!result ? (
+              <span className="text-[#64849e]">Chưa có kết quả AI</span>
+            ) : (
+              <span className={result.hasHemorrhage ? "text-[#ef4444]" : "text-[#22c55e]"}>
+                {result.hasHemorrhage ? `Nghi ngờ xuất huyết: ${result.hemorrhageType ?? "không rõ loại"}` : "Không phát hiện xuất huyết"}
+                {`, xác suất ${(result.confidence * 100).toFixed(1)}%`}
+              </span>
+            )}
+          </div>
+        </>
+      )}
     </section>
   );
 }
