@@ -10,7 +10,12 @@
     "format": "oxfmt"
   },
   "dependencies": {
+    "@cornerstonejs/core": "^5.29.8",
+    "@cornerstonejs/dicom-image-loader": "^5.29.8",
+    "@cornerstonejs/metadata": "^5.29.8",
     "@microsoft/signalr": "^10.0.11",
+    "dicom-parser": "^1.8.21",
+    "events": "^3.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
