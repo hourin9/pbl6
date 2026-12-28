@@ -45,7 +45,6 @@ public class CaseDto {
 public class CaseCreateDto {
     public string? Note {get; set;}
     public required int PatientId {get; set;}
-    public required int ReviewerId {get; set;}
     public required int UploaderId {get; set;}
 
     public List<IFormFile> Images {get; set;} = new();

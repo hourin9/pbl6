@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +63,7 @@ public class CaseController : ControllerBase {
             .FindAsync(Models.StatusIds.Confirmed.Id);
 
         cas.Note = note;
+        MarkReviewed(cas);
 
         await _db.SaveChangesAsync();
         return Ok();
@@ -81,6 +83,7 @@ public class CaseController : ControllerBase {
             .FindAsync(Models.StatusIds.Denied.Id);
 
         cas.Note = note;
+        MarkReviewed(cas);
 
         await _db.SaveChangesAsync();
         return Ok();
@@ -119,7 +122,6 @@ public class CaseController : ControllerBase {
                 CreatedAt = DateTime.UtcNow,
                 Note = req.Note ?? string.Empty,
                 PatientId = req.PatientId,
-                ReviewerId = req.ReviewerId,
                 StatusId = StatusIds.Pending.Id,
             };
 
@@ -140,6 +142,15 @@ public class CaseController : ControllerBase {
             await transaction.RollbackAsync();
             return StatusCode(500);
         }
+    }
+
+    private int CurrentUserId()
+        => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    private void MarkReviewed(Case cas)
+    {
+        cas.ReviewerId = CurrentUserId();
+        cas.ReviewedAt = DateTime.UtcNow;
     }
 
     private readonly AppDbContext _db;

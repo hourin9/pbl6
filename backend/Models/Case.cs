@@ -10,7 +10,7 @@ public class Case {
     public required int PatientId {get; set;}
     public Patient? Patient {get; set;}
 
-    public required int ReviewerId {get; set;}
+    public int? ReviewerId {get; set;}
     public User? ReviewedBy {get; set;}
 
     public required int StatusId {get; set;}
