@@ -5,7 +5,6 @@ import { TiltGlassCard } from "../components/InteractiveEffects";
 import type { PriorityLevel, ReviewStatus, User } from "../types/models";
 import {
   createCase,
-  fetchScanImage,
   getAllQueueCases,
   getCaseDetails,
   getPatient,
@@ -13,9 +12,7 @@ import {
   logout,
   retryCase,
   submitCaseReview,
-  uploadScanImage,
   type ApiPatient,
-  type ApiScanImage,
   type DashboardCase,
   type QueueOverview,
   type QueueStatusKey,
@@ -26,7 +23,7 @@ interface Props {
   onBack: () => void;
 }
 
-type DoctorTab = "queue" | "create" | "history" | "patients" | "images";
+type DoctorTab = "queue" | "create" | "history" | "patients";
 
 const EMPTY_QUEUES: QueueOverview = {
   pending: [],
@@ -160,13 +157,6 @@ function TabIcon({ name }: { name: DoctorTab }) {
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 7a3 3 0 11-6 0 3 3 0 016 0zm3 9a6 6 0 10-12 0" />
         </svg>
       );
-    case "images":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.7} className="h-4 w-4">
-          <rect x="3" y="4" width="14" height="12" rx="2" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M6 13l2.5-2.5L11 13l2.5-3L16 13" />
-        </svg>
-      );
   }
 }
 
@@ -211,16 +201,6 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
 
-  // Image upload & viewer state
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [uploadLoading, setUploadLoading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
-  const [uploadedImage, setUploadedImage] = useState<ApiScanImage | null>(null);
-  const [imageIdInput, setImageIdInput] = useState("1");
-  const [imageLoading, setImageLoading] = useState(false);
-  const [imageError, setImageError] = useState("");
-  const [imagePreview, setImagePreview] = useState<{ kind: "blob"; blobUrl: string; contentType: string } | { kind: "json"; data: unknown } | null>(null);
-
   const loadQueues = useCallback(async () => {
     setLoadingQueues(true);
     setQueueError("");
@@ -253,14 +233,6 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
     void loadQueues();
     void loadPatients();
   }, [loadQueues, loadPatients]);
-
-  useEffect(() => {
-    return () => {
-      if (imagePreview?.kind === "blob") {
-        URL.revokeObjectURL(imagePreview.blobUrl);
-      }
-    };
-  }, [imagePreview]);
 
   const openCase = useCallback(async (caseItem: DashboardCase) => {
     setSelectedCase(caseItem);
@@ -385,42 +357,6 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
     }
   }, []);
 
-  const handleUploadStandalone = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!uploadFile) return;
-    setUploadLoading(true);
-    setUploadError("");
-    setUploadedImage(null);
-    try {
-      const uploaded = await uploadScanImage(uploadFile);
-      setUploadedImage(uploaded);
-      if (uploaded.id) setImageIdInput(String(uploaded.id));
-    } catch (cause) {
-      setUploadError(cause instanceof Error ? cause.message : "Không thể tải ảnh lên máy chủ.");
-    } finally {
-      setUploadLoading(false);
-    }
-  }, [uploadFile]);
-
-  const handleFetchImage = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const id = Number(imageIdInput);
-    if (!Number.isSafeInteger(id) || id < 1) return;
-    setImageLoading(true);
-    setImageError("");
-    setImagePreview(prev => {
-      if (prev?.kind === "blob") URL.revokeObjectURL(prev.blobUrl);
-      return null;
-    });
-    try {
-      setImagePreview(await fetchScanImage(id));
-    } catch (cause) {
-      setImageError(cause instanceof Error ? cause.message : "Không tải được ảnh.");
-    } finally {
-      setImageLoading(false);
-    }
-  }, [imageIdInput]);
-
   async function handleLogout() {
     try { await logout(); } finally { onBack(); }
   }
@@ -462,19 +398,34 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
     return (
       <div className="min-h-screen bg-[#04091a] text-[#e8edf5]">
         {alertPanel}
-        <header className="sticky top-0 z-10 border-b border-[#1a2e4a] bg-[#04091a]/95 px-6 py-4">
-          <div className="mx-auto flex max-w-5xl items-center gap-4">
+        <header className="sticky top-0 z-10 border-b border-[#1a2e4a] bg-[#04091a]/95">
+          <div className="mx-auto flex h-16 max-w-7xl items-center gap-3.5 px-6">
             <button
               type="button"
               onClick={() => { setSelectedCase(null); setDetail(null); }}
-              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-[#0ea5e9]"
+              title="Quay lại bảng điều khiển"
+              aria-label="Quay lại bảng điều khiển"
+              className="text-[#64849e] hover:text-[#e8edf5]"
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 10H4m5 5-5-5 5-5" />
               </svg>
-              Bảng điều khiển
             </button>
-            <span className="ml-auto text-sm font-medium text-[#94aec8]">{user.full_name}</span>
+            <span className="font-display text-lg">NeuraScan<span className="text-[#0ea5e9]">AI</span></span>
+            <span className="rounded-full border border-[#0ea5e9]/25 bg-[#0ea5e9]/10 px-2.5 py-0.5 font-mono-data text-xs font-medium text-[#0ea5e9]">
+              Bác sỹ
+            </span>
+            <div className="ml-auto flex items-center gap-3">
+              <div className="text-right">
+                <div className="text-sm font-semibold">{user.full_name}</div>
+                <button type="button" onClick={() => void handleLogout()} className="text-xs text-[#64849e] hover:text-[#ef4444]">
+                  Đăng xuất
+                </button>
+              </div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#0ea5e9]/30 bg-[#0ea5e9]/15 text-sm font-bold text-[#0ea5e9]">
+                {userInitial}
+              </div>
+            </div>
           </div>
         </header>
 
@@ -624,7 +575,6 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
             { key: "create", label: "Tạo Ca mới" },
             { key: "history", label: `Lịch sử Ca (${queues.all.length})` },
             { key: "patients", label: `Bệnh nhân (${patients.length})` },
-            { key: "images", label: "Ảnh CT / Upload" },
           ] as const).map(item => (
             <button
               key={item.key}
@@ -1075,89 +1025,6 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
                 </div>
               </div>
             )}
-          </div>
-        )}
-
-        {tab === "images" && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <section className="space-y-4 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6">
-              <div>
-                <p className="font-mono-data text-xs text-[#64849e]">POST /api/Image/upload</p>
-                <h2 className="mt-1 font-display text-xl">Tải ảnh CT lên máy chủ</h2>
-              </div>
-              <form onSubmit={handleUploadStandalone} className="space-y-4">
-                <div className="rounded-xl border border-dashed border-[#1a2e4a] p-5">
-                  <input
-                    type="file"
-                    accept=".dcm,.nii,.png,.jpg,.jpeg"
-                    onChange={event => setUploadFile(event.target.files?.[0] ?? null)}
-                    className="block w-full text-sm text-[#94aec8]"
-                  />
-                </div>
-                {uploadError && <ErrorNotice message={uploadError} />}
-                {uploadedImage && (
-                  <SuccessNotice
-                    message={`Upload thành công${uploadedImage.id ? ` (Image ID: ${uploadedImage.id})` : ""}${uploadedImage.filePath ? ` · ${uploadedImage.filePath}` : ""}`}
-                  />
-                )}
-                <button
-                  type="submit"
-                  disabled={!uploadFile || uploadLoading}
-                  className="rounded-xl bg-[#0ea5e9] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0284c7] disabled:opacity-50"
-                >
-                  {uploadLoading ? "Đang upload…" : "Upload ảnh"}
-                </button>
-              </form>
-            </section>
-
-            <section className="space-y-4 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6">
-              <div>
-                <p className="font-mono-data text-xs text-[#64849e]">GET /api/Image/{"{id}"}</p>
-                <h2 className="mt-1 font-display text-xl">Xem / Kiểm tra ảnh theo ID</h2>
-              </div>
-              <form onSubmit={handleFetchImage} className="flex items-end gap-3">
-                <label className="flex-1 font-mono-data text-xs text-[#94aec8]">
-                  IMAGE ID
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={imageIdInput}
-                    onChange={event => setImageIdInput(event.target.value)}
-                    className="mt-1.5 block w-full rounded-xl border border-[#1a2e4a] bg-[#04091a] px-3.5 py-2.5 text-sm text-[#e8edf5]"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  disabled={imageLoading}
-                  className="rounded-xl bg-[#0ea5e9] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0284c7] disabled:opacity-50"
-                >
-                  {imageLoading ? "Đang tải…" : "Tải ảnh"}
-                </button>
-              </form>
-              {imageError && <ErrorNotice message={imageError} />}
-              {imagePreview?.kind === "blob" && (
-                <div className="space-y-2 rounded-xl border border-[#1a2e4a] p-4">
-                  <div className="font-mono-data text-xs text-[#64849e]">Content-Type: {imagePreview.contentType || "binary"}</div>
-                  {imagePreview.contentType.startsWith("image/") ? (
-                    <img src={imagePreview.blobUrl} alt={`Scan ${imageIdInput}`} className="max-h-64 rounded-lg object-contain" />
-                  ) : (
-                    <a
-                      href={imagePreview.blobUrl}
-                      download={`scan-${imageIdInput}.dcm`}
-                      className="inline-block rounded-lg border border-[#0ea5e9]/40 px-3 py-2 text-xs font-semibold text-[#0ea5e9]"
-                    >
-                      Tải xuống tệp ảnh ({imagePreview.contentType || "application/dicom"})
-                    </a>
-                  )}
-                </div>
-              )}
-              {imagePreview?.kind === "json" && (
-                <pre className="max-h-60 overflow-auto rounded-xl border border-[#1a2e4a] bg-[#04091a] p-3 font-mono-data text-xs text-[#94aec8]">
-                  {JSON.stringify(imagePreview.data, null, 2)}
-                </pre>
-              )}
-            </section>
           </div>
         )}
       </main>
