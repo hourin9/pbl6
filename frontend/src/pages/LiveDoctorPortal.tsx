@@ -85,6 +85,13 @@ function formatDateTime(iso?: string): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString("vi-VN");
 }
 
+// Lets "nguyen" match "Nguyễn".
+const normalize = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+
+const matchesPatient = (patient: ApiPatient, query: string) =>
+  normalize(`${patient.name} ${patient.cccd ?? ""}`).includes(normalize(query));
+
 function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/5 p-4 text-sm text-[#ef4444]">
@@ -195,6 +202,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
   const [createPatientId, setCreatePatientId] = useState("1");
   const [createReviewerId, setCreateReviewerId] = useState("1");
   const [createUploaderId, setCreateUploaderId] = useState("1");
+  const [createPatientSearch, setCreatePatientSearch] = useState("");
   const [createNote, setCreateNote] = useState("");
   const [createFiles, setCreateFiles] = useState<File[]>([]);
   const [createLoading, setCreateLoading] = useState(false);
@@ -731,13 +739,32 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
             <form onSubmit={handleCreateCase} className="space-y-5 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6">
               <div>
                 <label className="mb-1.5 block font-mono-data text-xs text-[#64849e]">CHỌN BỆNH NHÂN (TỪ GET /api/Patient)</label>
+                <input
+                  type="search"
+                  value={createPatientSearch}
+                  onChange={event => {
+                    const query = event.target.value;
+                    setCreatePatientSearch(query);
+                    // Keep the submitted patient the same as the one on screen.
+                    const matches = patients.filter(p => matchesPatient(p, query));
+                    if (!matches.some(p => String(p.id) === createPatientId)) {
+                      setCreatePatientId(matches.length ? String(matches[0].id) : "");
+                    }
+                  }}
+                  placeholder="Tìm theo tên hoặc CCCD"
+                  aria-label="Tìm bệnh nhân theo tên hoặc CCCD"
+                  className="mb-2.5 w-full rounded-xl border border-[#1a2e4a] bg-[#04091a] px-3.5 py-2.5 text-sm text-[#e8edf5]"
+                />
+                {createPatientSearch && !patients.some(p => matchesPatient(p, createPatientSearch)) && (
+                  <p className="mb-2.5 text-xs text-[#f97316]">Không tìm thấy bệnh nhân phù hợp.</p>
+                )}
                 {patients.length > 0 && (
                   <select
                     value={createPatientId}
                     onChange={event => setCreatePatientId(event.target.value)}
                     className="mb-2.5 w-full rounded-xl border border-[#1a2e4a] bg-[#04091a] px-3.5 py-2.5 text-sm text-[#e8edf5]"
                   >
-                    {patients.map(p => (
+                    {patients.filter(p => matchesPatient(p, createPatientSearch)).map(p => (
                       <option key={p.id} value={String(p.id)}>
                         #{p.id} — {p.name} {p.cccd ? `(CCCD: ${p.cccd})` : ""}
                       </option>
@@ -1017,6 +1044,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
                         type="button"
                         onClick={() => {
                           setCreatePatientId(String(selectedPatient.id));
+                          setCreatePatientSearch("");
                           setTab("create");
                         }}
                         className="mt-2 w-full rounded-xl bg-[#0ea5e9] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0284c7]"
