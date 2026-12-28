@@ -302,6 +302,12 @@ export async function submitCaseReview(id: number, decision: "confirmed" | "deni
   });
 }
 
+export async function retryCase(id: number): Promise<void> {
+  await request<void>(`/api/Case/${id}/retry`, {
+    method: "POST",
+  });
+}
+
 function mapApiPatient(value: unknown): ApiPatient {
   const record = isRecord(value) ? value : {};
   const rawId = field(record, "id", "Id");

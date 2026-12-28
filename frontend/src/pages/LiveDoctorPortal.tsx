@@ -11,6 +11,7 @@ import {
   getPatient,
   getPatients,
   logout,
+  retryCase,
   submitCaseReview,
   uploadScanImage,
   type ApiPatient,
@@ -319,6 +320,24 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
     }
   }, [loadQueues, note, selectedCase]);
 
+  const handleRetry = useCallback(async () => {
+    if (!selectedCase?.apiId) return;
+    setReviewLoading(true);
+    setReviewError("");
+    setReviewSuccess("");
+    try {
+      await retryCase(selectedCase.apiId);
+      setReviewSuccess("Đã đưa Ca lỗi về hàng đợi xử lý lại (Pending).");
+      await loadQueues();
+      const refreshed = await getCaseDetails(selectedCase.apiId).catch(() => null);
+      if (refreshed) setDetail(refreshed);
+    } catch (cause) {
+      setReviewError(cause instanceof Error ? cause.message : "Không thể chạy lại Ca.");
+    } finally {
+      setReviewLoading(false);
+    }
+  }, [loadQueues, selectedCase]);
+
   const handleCreateCase = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const patientId = Number(createPatientId);
@@ -448,7 +467,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
             <button
               type="button"
               onClick={() => { setSelectedCase(null); setDetail(null); }}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0ea5e9]"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-[#0ea5e9]"
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 10H4m5 5-5-5 5-5" />
@@ -547,6 +566,16 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
                     </svg>
                     Từ chối Ca (Deny)
                   </button>
+                  {detail.review_status === "failed" && (
+                    <button
+                      type="button"
+                      disabled={reviewLoading}
+                      onClick={() => void handleRetry()}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#f97316] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#ea580c] disabled:opacity-50"
+                    >
+                      {reviewLoading ? "Đang gửi…" : "Chạy lại AI (Retry)"}
+                    </button>
+                  )}
                 </div>
               </section>
             </>
@@ -812,7 +841,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
 
               <div>
                 <label className="mb-1.5 block font-mono-data text-xs text-[#64849e]">
-                  ẢNH CT ĐÍNH KÈM (TÙY CHỌN — POST /api/Image/upload)
+                  ẢNH CT ĐÍNH KÈM (BẮT BUỘC ≥ 1 TỆP)
                 </label>
                 <div className="rounded-xl border border-dashed border-[#1a2e4a] p-4">
                   <input
