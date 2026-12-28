@@ -130,7 +130,7 @@ public class CaseController : ControllerBase {
 
             if (req.Images != null && req.Images.Count > 0) {
                 foreach (var file in req.Images)
-                    await _imgServ.Upload(file, newCase.Id, req.UploaderId);
+                    await _imgServ.Upload(file, newCase.Id, CurrentUserId());
 
                 await _db.SaveChangesAsync();
             }

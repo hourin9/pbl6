@@ -34,8 +34,6 @@ export interface ApiScanImage {
 export interface CreateCasePayload {
   note: string;
   patientId: number;
-  reviewerId: number;
-  uploaderId: number;
   files: File[];
 }
 
@@ -273,13 +271,11 @@ export async function getCaseDetails(id: number): Promise<DashboardCase> {
   return mapApiCase(await request<unknown>(`/api/Case/${id}`), id);
 }
 
-/** CaseController.Create accepts [FromBody] CaseCreateDto JSON { Note, PatientId, ReviewerId, UploaderId }. */
+/** CaseController.Create accepts [FromBody] CaseCreateDto JSON { Note, PatientId, Images }. */
 export async function createCase(payload: CreateCasePayload): Promise<DashboardCase> {
   const form = new FormData();
   form.append("Note", payload.note);
   form.append("PatientId", String(payload.patientId));
-  form.append("ReviewerId", String(payload.reviewerId));
-  form.append("UploaderId", String(payload.uploaderId));
   for (const file of payload.files) form.append("Images", file);
 
   const response = await request<unknown>("/api/Case/create", {

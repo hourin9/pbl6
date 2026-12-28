@@ -199,9 +199,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
   const [patientDetailLoading, setPatientDetailLoading] = useState(false);
 
   // Create case state
-  const [createPatientId, setCreatePatientId] = useState("1");
-  const [createReviewerId, setCreateReviewerId] = useState("1");
-  const [createUploaderId, setCreateUploaderId] = useState("1");
+  const [createPatientId, setCreatePatientId] = useState("");
   const [createPatientSearch, setCreatePatientSearch] = useState("");
   const [createNote, setCreateNote] = useState("");
   const [createFiles, setCreateFiles] = useState<File[]>([]);
@@ -321,14 +319,8 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
   const handleCreateCase = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const patientId = Number(createPatientId);
-    const reviewerId = Number(createReviewerId);
-    const uploaderId = Number(createUploaderId);
     if (!Number.isSafeInteger(patientId) || patientId < 1) {
-      setCreateError("PatientId phải là số nguyên dương.");
-      return;
-    }
-    if (!Number.isSafeInteger(reviewerId) || reviewerId < 1 || !Number.isSafeInteger(uploaderId) || uploaderId < 1) {
-      setCreateError("ReviewerId và UploaderId phải là số nguyên dương.");
+      setCreateError("Vui lòng chọn bệnh nhân.");
       return;
     }
 
@@ -340,8 +332,6 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
       created = await createCase({
         note: createNote.trim(),
         patientId,
-        reviewerId,
-        uploaderId,
         files: createFiles,
       });
     } catch (cause) {
@@ -359,7 +349,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
     setCreateFiles([]);
     await loadQueues();
     setCreateLoading(false);
-  }, [createFiles, createNote, createPatientId, createReviewerId, createUploaderId, loadQueues]);
+  }, [createFiles, createNote, createPatientId, loadQueues]);
 
   const handleInspectPatient = useCallback(async (patient: ApiPatient) => {
     setSelectedPatient(patient);
@@ -771,42 +761,6 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
                     ))}
                   </select>
                 )}
-                <label className="block text-xs text-[#94aec8]">
-                  Hoặc nhập PatientId trực tiếp:
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={createPatientId}
-                    onChange={event => setCreatePatientId(event.target.value)}
-                    className="mt-1.5 block w-full rounded-xl border border-[#1a2e4a] bg-[#04091a] px-3.5 py-2.5 text-sm text-[#e8edf5]"
-                  />
-                </label>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block font-mono-data text-xs text-[#64849e]">
-                  REVIEWER ID (BÁC SĨ DUYỆT)
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={createReviewerId}
-                    onChange={event => setCreateReviewerId(event.target.value)}
-                    className="mt-1.5 block w-full rounded-xl border border-[#1a2e4a] bg-[#04091a] px-3.5 py-2.5 text-sm text-[#e8edf5]"
-                  />
-                </label>
-                <label className="block font-mono-data text-xs text-[#64849e]">
-                  UPLOADER ID (NGƯỜI TẢI LÊN)
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={createUploaderId}
-                    onChange={event => setCreateUploaderId(event.target.value)}
-                    className="mt-1.5 block w-full rounded-xl border border-[#1a2e4a] bg-[#04091a] px-3.5 py-2.5 text-sm text-[#e8edf5]"
-                  />
-                </label>
               </div>
 
               <label className="block font-mono-data text-xs text-[#64849e]">
