@@ -432,8 +432,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
         <main className="mx-auto max-w-5xl space-y-6 px-6 py-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="font-mono-data text-xs text-[#64849e]">CHI TIẾT CA · GET /api/Case/{current.apiId ?? "?"}</p>
-              <h1 className="mt-1 font-display text-3xl">Ca bệnh #{current.id || "—"}</h1>
+              <h1 className="font-display text-3xl">Ca bệnh #{current.id || "—"}</h1>
             </div>
             {detail && (
               <div className="flex items-center gap-2">
@@ -596,8 +595,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
           <div className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="font-mono-data text-xs text-[#64849e]">WORKSPACE · API TRỰC TIẾP</p>
-                <h2 className="mt-1 font-display text-2xl">Hàng đợi Ca bệnh</h2>
+                <h2 className="font-display text-2xl">Hàng đợi Ca bệnh</h2>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <select
@@ -640,7 +638,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
 
             <form onSubmit={openById} className="flex flex-wrap items-end gap-3 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-4">
               <label className="flex-1 text-xs font-mono-data text-[#64849e]">
-                MỞ CHI TIẾT CA THEO ID SỐ (GET /api/Case/{"{id}"})
+                MỞ CHI TIẾT CA THEO ID
                 <input
                   type="number"
                   min="1"
@@ -736,14 +734,13 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
         {tab === "create" && (
           <section className="mx-auto max-w-2xl space-y-5">
             <div>
-              <p className="font-mono-data text-xs text-[#64849e]">POST /api/Case/create</p>
-              <h2 className="mt-1 font-display text-2xl">Tạo Ca bệnh mới</h2>
-              <p className="mt-1 text-xs text-[#64849e]">Chọn bệnh nhân từ hệ thống và gửi hồ sơ Ca mới lên backend</p>
+              <h2 className="font-display text-2xl">Tạo Ca bệnh mới</h2>
+              <p className="mt-1 text-xs text-[#64849e]">Chọn bệnh nhân từ hệ thống và gửi hồ sơ Ca mới</p>
             </div>
 
             <form onSubmit={handleCreateCase} className="space-y-5 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6">
               <div>
-                <label className="mb-1.5 block font-mono-data text-xs text-[#64849e]">CHỌN BỆNH NHÂN (TỪ GET /api/Patient)</label>
+                <label className="mb-1.5 block font-mono-data text-xs text-[#64849e]">CHỌN BỆNH NHÂN</label>
                 <input
                   type="search"
                   value={createPatientSearch}
@@ -829,8 +826,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="font-mono-data text-xs text-[#64849e]">GET /api/Queue/Pending · Processing · ProcDone · Failed · Confirmed · Denied</p>
-                <h2 className="mt-1 font-display text-2xl">Lịch sử Ca bệnh</h2>
+                <h2 className="font-display text-2xl">Lịch sử Ca bệnh</h2>
               </div>
               <div className="flex flex-wrap gap-2.5">
                 <select
@@ -919,8 +915,7 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="font-mono-data text-xs text-[#64849e]">GET /api/Patient · GET /api/Patient/{"{id}"}</p>
-                <h2 className="mt-1 font-display text-2xl">Danh sách Bệnh nhân</h2>
+                <h2 className="font-display text-2xl">Danh sách Bệnh nhân</h2>
               </div>
               <button
                 type="button"

@@ -42,19 +42,27 @@ const BACKEND_ENDPOINTS = [
   ["POST", "/api/Auth/login", "Đăng nhập (cookie session)"],
   ["POST", "/api/Auth/logout", "Đăng xuất"],
   ["GET", "/api/Queue/Pending", "Hàng đợi chờ AI xử lý"],
+  ["GET", "/api/Queue/Processing", "Hàng đợi AI đang xử lý"],
   ["GET", "/api/Queue/ProcDone", "Hàng đợi chờ bác sĩ duyệt"],
+  ["GET", "/api/Queue/Failed", "Danh sách Ca xử lý lỗi"],
   ["GET", "/api/Queue/Confirmed", "Danh sách Ca đã xác nhận"],
   ["GET", "/api/Queue/Denied", "Danh sách Ca đã từ chối"],
   ["GET", "/api/Case/{id}", "Chi tiết Ca theo ID"],
-  ["POST", "/api/Case/create", "Tạo Ca mới"],
+  ["GET", "/api/Case/{id}/icount", "Số lượng ảnh của Ca"],
+  ["GET", "/api/Case/{id}/images", "Danh sách ảnh & kết quả AI"],
+  ["POST", "/api/Case/create", "Tạo Ca mới (kèm ảnh CT)"],
   ["POST", "/api/Case/{id}/approve", "Xác nhận Ca"],
   ["POST", "/api/Case/{id}/deny", "Từ chối Ca"],
+  ["POST", "/api/Case/{id}/retry", "Chạy lại Ca lỗi"],
   ["GET", "/api/Patient", "Danh sách bệnh nhân"],
   ["GET", "/api/Patient/{id}", "Chi tiết bệnh nhân"],
   ["GET", "/api/User", "Danh sách người dùng"],
   ["GET", "/api/User/{id}", "Chi tiết người dùng"],
-  ["GET", "/api/Image/{id}", "Tải ảnh scan"],
-  ["POST", "/api/Image/upload", "Upload ảnh scan"],
+  ["GET", "/api/Image/{id}", "Tải ảnh DICOM"],
+  ["GET", "/api/Image/{id}/heatmap", "Tải ảnh heatmap AI"],
+  ["GET", "/api/Alert", "Danh sách cảnh báo chưa xác nhận"],
+  ["POST", "/api/Alert/{id}/ack", "Xác nhận cảnh báo"],
+  ["WS", "/hubs/alerts", "SignalR cảnh báo realtime"],
   ["GET", "/api/Hello", "Kiểm tra kết nối API"],
 ] as const;
 
@@ -190,7 +198,7 @@ export default function AdminPortal({ user, onBack }: Props) {
 
         {tab === "dashboard" && (
           <div className="space-y-6">
-            <h2 className="font-display text-2xl">Thống kê hệ thống (API trực tiếp)</h2>
+            <h2 className="font-display text-2xl">Thống kê hệ thống</h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 { label: "Tổng số Ca", value: String(totalCases), sub: `${pendingModel} chờ AI · ${awaitingReview} chờ duyệt`, color: "text-[#e8edf5]", glow: "rgba(13, 148, 136, 0.22)" },
@@ -229,13 +237,13 @@ export default function AdminPortal({ user, onBack }: Props) {
               </div>
 
               <div className="border border-[#1a2e4a] rounded-xl p-5 bg-[#0b1229]">
-                <div className="font-mono-data text-xs text-[#64849e] mb-4">TRẠNG THÁI HÀNG ĐỢI (QUEUE API)</div>
+                <div className="font-mono-data text-xs text-[#64849e] mb-4">TRẠNG THÁI HÀNG ĐỢI</div>
                 <div className="space-y-3">
                   {[
-                    { label: "Chờ AI xử lý (GET /api/Queue/Pending)", count: pendingModel, color: "#94aec8" },
-                    { label: "Chờ bác sĩ duyệt (GET /api/Queue/ProcDone)", count: awaitingReview, color: "#f97316" },
-                    { label: "Đã xác nhận (GET /api/Queue/Confirmed)", count: confirmedCases, color: "#22c55e" },
-                    { label: "Đã từ chối (GET /api/Queue/Denied)", count: deniedCases, color: "#ef4444" },
+                    { label: "Chờ AI xử lý", count: pendingModel, color: "#94aec8" },
+                    { label: "Chờ bác sĩ duyệt", count: awaitingReview, color: "#f97316" },
+                    { label: "Đã xác nhận", count: confirmedCases, color: "#22c55e" },
+                    { label: "Đã từ chối", count: deniedCases, color: "#ef4444" },
                   ].map(s => (
                     <div key={s.label} className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2">
@@ -255,8 +263,8 @@ export default function AdminPortal({ user, onBack }: Props) {
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="font-display text-2xl">Quản lý tài khoản (GET /api/User)</h2>
-                <p className="text-xs text-[#64849e] mt-1">Dữ liệu người dùng lấy trực tiếp từ backend ASP.NET</p>
+                <h2 className="font-display text-2xl">Quản lý tài khoản</h2>
+                <p className="text-xs text-[#64849e] mt-1">Danh sách tài khoản bác sỹ và quản trị viên</p>
               </div>
             </div>
 
@@ -269,7 +277,7 @@ export default function AdminPortal({ user, onBack }: Props) {
 
             <form onSubmit={handleLookupUser} className="flex flex-wrap items-end gap-3 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-4">
               <label className="flex-1 text-xs text-[#94aec8]">
-                TRA CỨU USER THEO ID (GET /api/User/{"{id}"})
+                TRA CỨU USER THEO ID
                 <input
                   type="number"
                   min="1"
