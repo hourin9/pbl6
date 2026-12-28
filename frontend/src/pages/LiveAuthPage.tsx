@@ -21,8 +21,8 @@ export default function LiveAuthPage({ role, onLogin, onBack }: Props) {
     setError("");
     setLoading(true);
     try {
-      await login(name.trim(), password);
-      onLogin(sessionUser(name.trim(), role));
+      const { fullName } = await login(name.trim(), password);
+      onLogin(sessionUser(name.trim(), fullName, role));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Đăng nhập thất bại. Vui lòng thử lại.");
     } finally {

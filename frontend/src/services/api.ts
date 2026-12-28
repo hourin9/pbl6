@@ -129,8 +129,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /** AuthController expects { Name, Password } and sets an authentication cookie on success. */
-export async function login(name: string, password: string): Promise<void> {
-  await request<void>("/api/Auth/login", {
+export async function login(name: string, password: string): Promise<{ fullName: string }> {
+  return request<void>("/api/Auth/login", {
     method: "POST",
     body: JSON.stringify({ Name: name, Password: password }),
   });
@@ -419,11 +419,11 @@ export async function checkApiHealth(): Promise<ApiHealthStatus> {
 }
 
 /** Login currently returns no user profile, so use the entered name and selected portal for display only. */
-export function sessionUser(name: string, role: "doctor" | "admin"): User {
+export function sessionUser(name: string, fullName: string, role: "doctor" | "admin"): User {
   return {
     id: name,
     username: name,
-    full_name: name,
+    full_name: fullName,
     role,
     department: "",
     shift_status: "off_duty",

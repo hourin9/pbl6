@@ -45,7 +45,7 @@ public class AuthController : ControllerBase {
             new ClaimsPrincipal(claimsIdn)
         );
 
-        return Ok();
+        return Ok(new { usr.FullName });
     }
 
     [HttpPost("logout")]
