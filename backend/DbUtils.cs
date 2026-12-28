@@ -35,16 +35,46 @@ class DbUtils {
         db.SaveChanges();
     }
 
-    public static void FillDefaultAccounts(AppDbContext db)
+    public static void FillDefaultPatients(AppDbContext db)
     {
-        Patient p = new Patient {
-            CCCD = "0123045609",
-            Name = "Sissela",
-            DOB = DateOnly.Parse("1/15/2004")
+        var ps = new List<Patient> {
+            new Patient {
+                CCCD = "0123045609",
+                Name = "Sissela",
+                DOB = DateOnly.Parse("1/15/2004")
+            },
+
+            new Patient {
+                CCCD = "0454554488",
+                Name = "Adina",
+                DOB = DateOnly.Parse("11/28/2004")
+            },
+
+            new Patient {
+                CCCD = "0112312455",
+                Name = "Sissela",
+                DOB = DateOnly.Parse("1/15/2004")
+            },
+
+            new Patient {
+                CCCD = "1112312455",
+                Name = "John Maple",
+                DOB = DateOnly.Parse("1/15/2004")
+            },
+
+            new Patient {
+                CCCD = "0112312455",
+                Name = "Nguyễn Văn C",
+                DOB = DateOnly.Parse("1/15/2004")
+            },
         };
 
-        db.Patients.Add(p);
+        db.AddRange(ps);
+        db.SaveChanges();
+    }
 
+    public static void FillDefaultAccounts(AppDbContext db)
+    {
         Department tmp;
         try {
             tmp = db.Departments.First();

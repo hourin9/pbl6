@@ -66,6 +66,7 @@ using (var scope = app.Services.CreateScope()) {
         DbUtils.FillReviewStatus(db);
         DbUtils.FillDefaultDepartments(db);
         DbUtils.FillDefaultAccounts(db);
+        DbUtils.FillDefaultPatients(db);
     }
 }
 
