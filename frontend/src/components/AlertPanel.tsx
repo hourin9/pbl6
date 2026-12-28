@@ -64,15 +64,23 @@ export default function AlertPanel({ onNewAlert, onOpen }: Props) {
   if (alerts.length === 0 && !error) return null;
 
   return (
-    <aside aria-live="assertive" className="fixed bottom-20 right-4 z-[90] max-h-[60vh] w-80 space-y-2 overflow-y-auto rounded-xl border border-[#ef4444]/40 bg-[#0b1229] p-3 text-xs shadow-lg">
+    <aside
+      aria-live="assertive"
+      className="fixed bottom-20 right-5 z-[90] max-h-[60vh] w-80 space-y-2.5 overflow-y-auto rounded-2xl border border-[#ef4444]/35 bg-[#0b1229] p-4 text-xs shadow-[0_20px_48px_-14px_rgba(239,68,68,0.28)] backdrop-blur-xl"
+    >
       {error && <p className="text-[#f97316]">{error}</p>}
-      {alerts.length > 0 && <p className="font-semibold text-[#ef4444]">Cảnh báo khẩn cấp ({alerts.length})</p>}
+      {alerts.length > 0 && (
+        <div className="flex items-center gap-2 font-semibold text-[#ef4444]">
+          <span className="h-2 w-2 rounded-full bg-[#ef4444] animate-ping" />
+          <span>Cảnh báo khẩn cấp ({alerts.length})</span>
+        </div>
+      )}
       {alerts.map(alert => (
-        <div key={alert.id} className="rounded-lg border border-[#1a2e4a] p-2">
-          <div className="text-[#94aec8]">Ca #{alert.caseId} · {formatTime(alert.sentAt)}</div>
-          <div className="mt-1 flex gap-3 font-semibold">
-            <button type="button" onClick={() => onOpen(alert.caseId)} className="text-[#0ea5e9] hover:underline">Xem ca</button>
-            <button type="button" onClick={() => void acknowledge(alert.id)} className="text-[#22c55e] hover:underline">Đã nhận</button>
+        <div key={alert.id} className="rounded-xl border border-[#1a2e4a] bg-[#04091a]/60 p-3 transition-all hover:border-[#ef4444]/40">
+          <div className="font-mono-data text-[11px] text-[#94aec8]">Ca #{alert.caseId} · {formatTime(alert.sentAt)}</div>
+          <div className="mt-2 flex gap-3 font-semibold">
+            <button type="button" onClick={() => onOpen(alert.caseId)} className="rounded-lg bg-[#0ea5e9]/15 px-2.5 py-1 text-[#0ea5e9] hover:bg-[#0ea5e9]/25">Xem ca</button>
+            <button type="button" onClick={() => void acknowledge(alert.id)} className="rounded-lg bg-[#22c55e]/15 px-2.5 py-1 text-[#22c55e] hover:bg-[#22c55e]/25">Đã nhận</button>
           </div>
         </div>
       ))}

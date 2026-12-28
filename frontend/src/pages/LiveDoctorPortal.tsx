@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ScanGallery from "../components/ScanGallery";
 import AlertPanel from "../components/AlertPanel";
+import { TiltGlassCard } from "../components/InteractiveEffects";
 import type { PriorityLevel, ReviewStatus, User } from "../types/models";
 import {
   createCase,
@@ -11,6 +12,7 @@ import {
   getPatients,
   logout,
   submitCaseReview,
+  uploadScanImage,
   type ApiPatient,
   type ApiScanImage,
   type DashboardCase,
@@ -364,6 +366,23 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
     }
   }, []);
 
+  const handleUploadStandalone = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!uploadFile) return;
+    setUploadLoading(true);
+    setUploadError("");
+    setUploadedImage(null);
+    try {
+      const uploaded = await uploadScanImage(uploadFile);
+      setUploadedImage(uploaded);
+      if (uploaded.id) setImageIdInput(String(uploaded.id));
+    } catch (cause) {
+      setUploadError(cause instanceof Error ? cause.message : "Không thể tải ảnh lên máy chủ.");
+    } finally {
+      setUploadLoading(false);
+    }
+  }, [uploadFile]);
+
   const handleFetchImage = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const id = Number(imageIdInput);
@@ -627,16 +646,16 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
 
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {[
-                { label: "Chờ bác sĩ duyệt", value: queues.procDone.length, sub: "Queue ProcDone", tone: "text-[#f97316]" },
-                { label: "Chờ AI xử lý", value: queues.pending.length, sub: "Queue Pending", tone: "text-[#0ea5e9]" },
-                { label: "Đã xác nhận", value: queues.confirmed.length, sub: "Queue Confirmed", tone: "text-[#22c55e]" },
-                { label: "Bệnh nhân", value: patients.length, sub: "Hồ sơ hệ thống", tone: "text-[#e8edf5]" },
+                { label: "Chờ bác sĩ duyệt", value: queues.procDone.length, sub: "Queue ProcDone", tone: "text-[#f97316]", glow: "rgba(249, 115, 22, 0.22)" },
+                { label: "Chờ AI xử lý", value: queues.pending.length, sub: "Queue Pending", tone: "text-[#0ea5e9]", glow: "rgba(14, 165, 233, 0.24)" },
+                { label: "Đã xác nhận", value: queues.confirmed.length, sub: "Queue Confirmed", tone: "text-[#22c55e]", glow: "rgba(34, 197, 94, 0.22)" },
+                { label: "Bệnh nhân", value: patients.length, sub: "Hồ sơ hệ thống", tone: "text-[#e8edf5]", glow: "rgba(13, 148, 136, 0.22)" },
               ].map(card => (
-                <div key={card.label} className="rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-4">
+                <TiltGlassCard key={card.label} maxTilt={6} scale={1.018} glowColor={card.glow} className="p-4">
                   <div className="font-mono-data text-[10px] tracking-wider text-[#64849e]">{card.label.toUpperCase()}</div>
                   <div className={`mt-1.5 font-display text-3xl ${card.tone}`}>{loadingQueues ? "…" : card.value}</div>
                   <div className="mt-0.5 text-xs text-[#64849e]">{card.sub}</div>
-                </div>
+                </TiltGlassCard>
               ))}
             </div>
 
@@ -677,46 +696,58 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
             {!loadingQueues && activeQueueCases.length > 0 && (
               <div className="space-y-3">
                 {activeQueueCases.map((item, index) => (
-                  <article
+                  <TiltGlassCard
+                    as="article"
                     key={`${item.queueStage}-${item.apiId ?? index}-${item.created_at}`}
-                    className="relative overflow-hidden rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-5 pl-6 transition-all hover:border-[#0ea5e9]/40"
+                    maxTilt={2.5}
+                    scale={1.006}
+                    glowColor={
+                      item.priority_level === "emergency"
+                        ? "rgba(239, 68, 68, 0.2)"
+                        : item.priority_level === "review"
+                          ? "rgba(249, 115, 22, 0.18)"
+                          : "rgba(14, 165, 233, 0.18)"
+                    }
+                    className="overflow-hidden"
                   >
-                    <div className={`absolute inset-y-0 left-0 w-1 ${priorityAccent(item.priority_level)}`} />
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div className="min-w-0 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="font-mono-data text-sm font-bold">
-                            {item.apiId ? `Ca #${item.id}` : `Ca #${index + 1}`}
-                          </span>
-                          <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${priorityStyle(item.priority_level)}`}>
-                            {priorityLabel(item.priority_level)}
-                          </span>
-                          <span className="rounded-full border border-[#1a2e4a] bg-[#04091a] px-2.5 py-0.5 text-xs text-[#f97316]">
-                            {queueStageLabel(item.queueStage)}
-                          </span>
+                    <div className="relative p-5 pl-6">
+                      <div className={`absolute inset-y-0 left-0 w-1.5 ${priorityAccent(item.priority_level)}`} />
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="min-w-0 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="font-mono-data text-sm font-bold">
+                              {item.apiId ? `Ca #${item.id}` : `Ca #${index + 1}`}
+                            </span>
+                            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${priorityStyle(item.priority_level)}`}>
+                              {priorityLabel(item.priority_level)}
+                            </span>
+                            <span className="rounded-full border border-[#1a2e4a] bg-[#04091a] px-2.5 py-0.5 text-xs text-[#f97316]">
+                              {queueStageLabel(item.queueStage)}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#94aec8]">
+                            <span>{item.patient_name ?? "Bệnh nhân: (chưa có trong DTO)"}</span>
+                            <span className="font-mono-data text-xs">{formatDateTime(item.created_at)}</span>
+                            <span>{item.scan_count} ảnh</span>
+                            {item.doctor_note && <span className="max-w-md truncate text-[#64849e]">Ghi chú: {item.doctor_note}</span>}
+                          </div>
                         </div>
-                        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#94aec8]">
-                          <span>{item.patient_name ?? "Bệnh nhân: (chưa có trong DTO)"}</span>
-                          <span className="font-mono-data text-xs">{formatDateTime(item.created_at)}</span>
-                          <span>{item.scan_count} ảnh</span>
-                          {item.doctor_note && <span className="max-w-md truncate text-[#64849e]">Ghi chú: {item.doctor_note}</span>}
-                        </div>
+                        {item.apiId ? (
+                          <button
+                            type="button"
+                            onClick={() => void openCase(item)}
+                            className="rounded-xl bg-[#0ea5e9] px-4 py-2 text-sm font-semibold text-white"
+                          >
+                            Xem chi tiết
+                          </button>
+                        ) : (
+                          <span className="rounded-lg border border-[#1a2e4a] px-3 py-1.5 font-mono-data text-[11px] text-[#64849e]">
+                            CaseDto chưa trả Id — nhập ID ở trên
+                          </span>
+                        )}
                       </div>
-                      {item.apiId ? (
-                        <button
-                          type="button"
-                          onClick={() => void openCase(item)}
-                          className="rounded-xl bg-[#0ea5e9] px-4 py-2 text-sm font-semibold text-white"
-                        >
-                          Xem chi tiết
-                        </button>
-                      ) : (
-                        <span className="rounded-lg border border-[#1a2e4a] px-3 py-1.5 font-mono-data text-[11px] text-[#64849e]">
-                          CaseDto chưa trả Id — nhập ID ở trên
-                        </span>
-                      )}
                     </div>
-                  </article>
+                  </TiltGlassCard>
                 ))}
               </div>
             )}

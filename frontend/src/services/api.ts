@@ -130,10 +130,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 /** AuthController expects { Name, Password } and sets an authentication cookie on success. */
 export async function login(name: string, password: string): Promise<{ fullName: string }> {
-  return request<void>("/api/Auth/login", {
+  const response = await request<{ fullName?: string; FullName?: string } | void>("/api/Auth/login", {
     method: "POST",
     body: JSON.stringify({ Name: name, Password: password }),
   });
+  const fullName =
+    response && typeof response === "object"
+      ? String(response.fullName ?? response.FullName ?? name)
+      : name;
+  return { fullName };
 }
 
 export async function logout(): Promise<void> {
@@ -377,6 +382,21 @@ export function getCaseImages(caseId: number): Promise<CaseImage[]> {
 
 export function getScanImageUrl(id: number): string {
   return `${API_BASE_URL}/api/Image/${id}`;
+}
+
+export async function uploadScanImage(file: File): Promise<ApiScanImage> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await request<unknown>("/api/Image/upload", {
+    method: "POST",
+    body: form,
+  });
+  const record = isRecord(response) ? response : {};
+  const rawId = field(record, "id", "Id");
+  return {
+    id: typeof rawId === "number" ? rawId : typeof rawId === "string" && /^\d+$/.test(rawId) ? Number(rawId) : undefined,
+    filePath: String(field(record, "filePath", "FilePath", "file_path") ?? "") || undefined,
+  };
 }
 
 export async function fetchScanImage(

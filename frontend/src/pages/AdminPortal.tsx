@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { TiltGlassCard } from "../components/InteractiveEffects";
 import type { SystemConfig, User } from "../types/models";
 
 const DEFAULT_SYSTEM_CONFIG: SystemConfig = {
@@ -192,16 +193,16 @@ export default function AdminPortal({ user, onBack }: Props) {
             <h2 className="font-display text-2xl">Thống kê hệ thống (API trực tiếp)</h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { label: "Tổng số Ca", value: String(totalCases), sub: `${pendingModel} chờ AI · ${awaitingReview} chờ duyệt`, color: "text-[#e8edf5]" },
-                { label: "Ca Khẩn cấp", value: String(emergencyCases), sub: `${reviewCases} xem xét · ${normalCases} bình thường`, color: "text-[#ef4444]" },
-                { label: "Tỷ lệ xác nhận", value: `${confirmRate}%`, sub: `${confirmedCases}/${totalCases} Ca đã xác nhận`, color: "text-[#22c55e]" },
-                { label: "Bệnh nhân", value: String(patients.length), sub: `${users.length} tài khoản hệ thống`, color: "text-[#0ea5e9]" },
+                { label: "Tổng số Ca", value: String(totalCases), sub: `${pendingModel} chờ AI · ${awaitingReview} chờ duyệt`, color: "text-[#e8edf5]", glow: "rgba(13, 148, 136, 0.22)" },
+                { label: "Ca Khẩn cấp", value: String(emergencyCases), sub: `${reviewCases} xem xét · ${normalCases} bình thường`, color: "text-[#ef4444]", glow: "rgba(239, 68, 68, 0.22)" },
+                { label: "Tỷ lệ xác nhận", value: `${confirmRate}%`, sub: `${confirmedCases}/${totalCases} Ca đã xác nhận`, color: "text-[#22c55e]", glow: "rgba(34, 197, 94, 0.22)" },
+                { label: "Bệnh nhân", value: String(patients.length), sub: `${users.length} tài khoản hệ thống`, color: "text-[#0ea5e9]", glow: "rgba(14, 165, 233, 0.24)" },
               ].map(k => (
-                <div key={k.label} className="border border-[#1a2e4a] rounded-xl p-5 bg-[#0b1229]">
+                <TiltGlassCard key={k.label} maxTilt={6} scale={1.018} glowColor={k.glow} className="p-5">
                   <div className="font-mono-data text-xs text-[#64849e] mb-2">{k.label.toUpperCase()}</div>
                   <div className={`font-display text-3xl mb-1 ${k.color}`}>{loading ? "…" : k.value}</div>
                   <div className="text-xs text-[#64849e]">{k.sub}</div>
-                </div>
+                </TiltGlassCard>
               ))}
             </div>
 
@@ -415,7 +416,12 @@ export default function AdminPortal({ user, onBack }: Props) {
           <div className="space-y-6">
             <h2 className="font-display text-2xl">Hệ thống & Kiểm tra kết nối</h2>
             <div className="grid md:grid-cols-3 gap-4">
-              <div className={`border rounded-xl p-4 ${health?.ok ? "border-[#1a2e4a] bg-[#0b1229]" : "border-[#ef4444]/30 bg-[#ef4444]/5"}`}>
+              <TiltGlassCard
+                maxTilt={5}
+                scale={1.015}
+                glowColor={health?.ok ? "rgba(34, 197, 94, 0.22)" : "rgba(239, 68, 68, 0.22)"}
+                className="p-5"
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <div className={`w-2 h-2 rounded-full ${health?.ok ? "bg-[#22c55e]" : "bg-[#ef4444]"} animate-pulse`} />
                   <span className="font-mono-data text-xs text-[#64849e]">ASP.NET API Server</span>
@@ -424,25 +430,25 @@ export default function AdminPortal({ user, onBack }: Props) {
                   {health ? (health.ok ? `200 OK · ${health.latencyMs}ms · "${health.message}"` : health.message) : "Đang kiểm tra…"}
                 </div>
                 <div className="font-mono-data text-xs text-[#64849e]">GET /api/Hello</div>
-              </div>
+              </TiltGlassCard>
 
-              <div className="border border-[#1a2e4a] rounded-xl p-4 bg-[#0b1229]">
+              <TiltGlassCard maxTilt={5} scale={1.015} glowColor="rgba(13, 148, 136, 0.22)" className="p-5">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-2 h-2 rounded-full bg-[#22c55e]" />
                   <span className="font-mono-data text-xs text-[#64849e]">Vite Proxy Target</span>
                 </div>
                 <div className="text-sm font-medium mb-0.5 text-[#e8edf5]">/api → Backend</div>
                 <div className="font-mono-data text-xs text-[#64849e]">VITE_API_PROXY_TARGET=http://localhost:5134</div>
-              </div>
+              </TiltGlassCard>
 
-              <div className="border border-[#1a2e4a] rounded-xl p-4 bg-[#0b1229]">
+              <TiltGlassCard maxTilt={5} scale={1.015} glowColor="rgba(14, 165, 233, 0.22)" className="p-5">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-2 h-2 rounded-full bg-[#0ea5e9]" />
                   <span className="font-mono-data text-xs text-[#64849e]">Dữ liệu đã đồng bộ</span>
                 </div>
                 <div className="text-sm font-medium mb-0.5 text-[#e8edf5]">{totalCases} Ca · {patients.length} Bệnh nhân · {users.length} User</div>
                 <div className="font-mono-data text-xs text-[#64849e]">Cookie Authentication</div>
-              </div>
+              </TiltGlassCard>
             </div>
 
             <div className="border border-[#1a2e4a] rounded-xl p-5 bg-[#0b1229]">

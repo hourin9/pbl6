@@ -155,46 +155,85 @@ export default function ScanGallery({ caseId }: { caseId: number }) {
   }, [showHeatmap, slice]);
 
   return (
-    <section className="space-y-3 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6 text-xs">
-      <div className="font-mono-data text-[#64849e]">ẢNH CT{slices ? ` (${slices.length} lát)` : ""}</div>
-      {error && <p className="text-[#ef4444]">{error}</p>}
-      {!error && !slices && <p className="text-[#64849e]">{progress}</p>}
+    <section className="space-y-4 rounded-xl border border-[#1a2e4a] bg-[#0b1229] p-6 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <div className="font-mono-data font-semibold tracking-wider text-[#64849e]">
+          TRÌNH XEM ẢNH CT DICOM{slices ? ` · ${slices.length} LÁT` : ""}
+        </div>
+        {slices && slices.length > 0 && slice && (
+          <span className="rounded-full border border-[#0ea5e9]/25 bg-[#0ea5e9]/10 px-2.5 py-0.5 font-mono-data text-[11px] font-semibold text-[#0ea5e9]">
+            Lát {index + 1} / {slices.length}
+          </span>
+        )}
+      </div>
+      {error && <p className="rounded-xl border border-[#ef4444]/30 bg-[#ef4444]/5 px-3.5 py-2.5 text-[#ef4444]">{error}</p>}
+      {!error && !slices && (
+        <div className="flex items-center gap-2.5 text-[#64849e]">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0ea5e9]/30 border-t-[#0ea5e9]" />
+          <span>{progress}</span>
+        </div>
+      )}
       {skipped > 0 && <p className="text-[#f97316]">{skipped} ảnh không tải được hoặc không phải DICOM.</p>}
       {slices?.length === 0 && skipped === 0 && <p className="text-[#64849e]">Ca này chưa có ảnh scan.</p>}
 
       {slices && slices.length > 0 && slice && (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {(Object.keys(windows) as WindowName[]).map(name => (
-              <button key={name} type="button" aria-pressed={name === windowName} onClick={() => setWindowName(name)}
-                className={`rounded-lg border px-3 py-1.5 ${name === windowName ? "border-[#0ea5e9] text-[#0ea5e9]" : "border-[#1a2e4a] text-[#94aec8]"}`}>
+              <button
+                key={name}
+                type="button"
+                aria-pressed={name === windowName}
+                onClick={() => setWindowName(name)}
+                className={`rounded-xl border px-3.5 py-1.5 font-semibold transition-all ${
+                  name === windowName
+                    ? "border-[#0ea5e9] bg-[#0ea5e9]/12 text-[#0ea5e9] shadow-sm"
+                    : "border-[#1a2e4a] text-[#94aec8] hover:border-[#0ea5e9]/40"
+                }`}
+              >
                 {windows[name].label}
               </button>
             ))}
             {result?.hasHeatmap && (
-              <button type="button" aria-pressed={showHeatmap} onClick={() => setShowHeatmap(v => !v)}
-                className="ml-auto font-semibold text-[#0ea5e9] hover:underline">
-                {showHeatmap ? "Xem ảnh gốc" : "Xem heatmap"}
+              <button
+                type="button"
+                aria-pressed={showHeatmap}
+                onClick={() => setShowHeatmap(v => !v)}
+                className={`ml-auto rounded-xl border px-3.5 py-1.5 font-semibold transition-all ${
+                  showHeatmap
+                    ? "border-[#f97316]/40 bg-[#f97316]/12 text-[#f97316]"
+                    : "border-[#0ea5e9]/35 bg-[#0ea5e9]/10 text-[#0ea5e9] hover:bg-[#0ea5e9]/18"
+                }`}
+              >
+                {showHeatmap ? "Xem ảnh CT gốc" : "Bật AI Heatmap"}
               </button>
             )}
           </div>
 
-          <div className="relative mx-auto aspect-square w-full max-w-xl bg-black">
+          <div className="relative mx-auto aspect-square w-full max-w-xl overflow-hidden rounded-2xl border border-[#1a2e4a] bg-black shadow-[0_18px_40px_-14px_rgba(15,45,58,0.35)]">
             <div ref={element} className="h-full w-full" />
             {heatmapUrl && <img src={heatmapUrl} alt={`Heatmap scan #${slice.id}`} className="absolute inset-0 h-full w-full bg-black object-contain" />}
           </div>
 
-          <input type="range" min={0} max={slices.length - 1} value={index} disabled={slices.length < 2}
-            onChange={event => setIndex(Number(event.target.value))} aria-label="Chọn lát cắt" className="w-full" />
+          <input
+            type="range"
+            min={0}
+            max={slices.length - 1}
+            value={index}
+            disabled={slices.length < 2}
+            onChange={event => setIndex(Number(event.target.value))}
+            aria-label="Chọn lát cắt"
+            className="w-full accent-[#0b8a7e]"
+          />
 
-          <div className="flex flex-wrap justify-between gap-2">
-            <span className="font-mono-data text-[#64849e]">Lát {index + 1}/{slices.length} (Scan #{slice.id})</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1a2e4a] bg-[#04091a] px-4 py-2.5">
+            <span className="font-mono-data text-[#64849e]">Lát {index + 1}/{slices.length} · Scan #{slice.id}</span>
             {!result ? (
               <span className="text-[#64849e]">Chưa có kết quả AI</span>
             ) : (
-              <span className={result.hasHemorrhage ? "text-[#ef4444]" : "text-[#22c55e]"}>
+              <span className={`font-semibold ${result.hasHemorrhage ? "text-[#ef4444]" : "text-[#22c55e]"}`}>
                 {result.hasHemorrhage ? `Nghi ngờ xuất huyết: ${result.hemorrhageType ?? "không rõ loại"}` : "Không phát hiện xuất huyết"}
-                {`, xác suất ${(result.confidence * 100).toFixed(1)}%`}
+                {` · Xác suất ${(result.confidence * 100).toFixed(1)}%`}
               </span>
             )}
           </div>
