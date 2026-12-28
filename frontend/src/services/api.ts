@@ -183,6 +183,7 @@ export function mapApiCase(
     priority_level: parsePriority(field(record, "priorityLevel", "PriorityLevel", "priority_level")),
     review_status: parseReviewStatus(field(record, "reviewStatus", "ReviewStatus", "status", "Status"), fallbackStatus),
     reviewed_at: field(record, "reviewedAt", "ReviewedAt") as string | undefined,
+    reviewed_by: String(field(record, "reviewedBy", "ReviewedBy") ?? "") || undefined,
     doctor_note: String(field(record, "note", "Note", "doctorNote") ?? "") || undefined,
     patient_name: String(field(patient, "name", "Name", "fullName", "FullName") ?? "") || undefined,
     scan_count: images.length,

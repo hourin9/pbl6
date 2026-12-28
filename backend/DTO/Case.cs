@@ -22,6 +22,8 @@ public class CaseDto {
         Note = c.Note;
         Id = c.Id;
 
+        ReviewedBy = c.ReviewedBy?.FullName;
+
         Patient = c.Patient != null
             ? new PatientDto(c.Patient)
             : null;
@@ -38,6 +40,7 @@ public class CaseDto {
 
     public string Note {get; set;} = String.Empty;
 
+    public string? ReviewedBy {get; set;}
     public PatientDto? Patient {get; set;}
     public ReviewStatusDto? ReviewStatus {get; set;}
 }

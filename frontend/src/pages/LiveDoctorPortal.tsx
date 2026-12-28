@@ -81,7 +81,8 @@ const priorityAccent = (priority: PriorityLevel) =>
 
 function formatDateTime(iso?: string): string {
   if (!iso) return "—";
-  const date = new Date(iso);
+  // The backend stores UTC but sends no time zone suffix.
+  const date = new Date(/T[\d:.]+$/.test(iso) ? `${iso}Z` : iso);
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString("vi-VN");
 }
 
@@ -474,6 +475,10 @@ export default function LiveDoctorPortal({ user, onBack }: Props) {
                 <div>
                   <div className="font-mono-data text-[11px] text-[#64849e]">THỜI GIAN DUYỆT</div>
                   <div className="mt-1 text-sm text-[#94aec8]">{formatDateTime(detail.reviewed_at)}</div>
+                </div>
+                <div>
+                  <div className="font-mono-data text-[11px] text-[#64849e]">BÁC SĨ DUYỆT</div>
+                  <div className="mt-1 text-sm text-[#94aec8]">{detail.reviewed_by ?? "Chưa duyệt"}</div>
                 </div>
                 <div className="sm:col-span-2">
                   <div className="font-mono-data text-[11px] text-[#64849e]">GHI CHÚ HIỆN TẠI</div>

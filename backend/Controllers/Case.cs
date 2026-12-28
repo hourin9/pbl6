@@ -27,6 +27,7 @@ public class CaseController : ControllerBase {
         var cas = await _db.Cases
             .Include(c => c.Patient)
             .Include(c => c.ReviewStatus)
+            .Include(c => c.ReviewedBy)
             .FirstOrDefaultAsync(c => c.Id == id);
         if (cas == null)
             return NotFound();
