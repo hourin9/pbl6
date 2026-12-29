@@ -362,6 +362,11 @@ export interface CaseImage {
     hasHemorrhage: boolean;
     hemorrhageType: string | null;
     confidence: number;
+    epidural: number | null;
+    intraparenchymal: number | null;
+    intraventricular: number | null;
+    subarachnoid: number | null;
+    subdural: number | null;
     hasHeatmap: boolean;
   } | null;
 }

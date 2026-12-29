@@ -15,6 +15,12 @@ public class DetectionResultDto {
         ScanImageId = a.ScanImageId;
         HasHeatmap = a.HeatmapPath != null;
 
+        Epidural = a.Epidural;
+        Intraparenchymal = a.Intraparenchymal;
+        Intraventricular = a.Intraventricular;
+        Subarachnoid = a.Subarachnoid;
+        Subdural = a.Subdural;
+
         CreatedAt = a.CreatedAt;
     }
 
@@ -29,6 +35,12 @@ public class DetectionResultDto {
 
     public int ScanImageId {get; set;}
     public bool HasHeatmap {get; set;}
+
+    public float? Epidural {get; set;}
+    public float? Intraparenchymal {get; set;}
+    public float? Intraventricular {get; set;}
+    public float? Subarachnoid {get; set;}
+    public float? Subdural {get; set;}
 
     public DateTime CreatedAt {get; set;}
 }

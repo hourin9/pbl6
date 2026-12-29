@@ -16,6 +16,13 @@ public class DetectionResult {
     public required float Confidence {get; set;}
     public string? HeatmapPath {get; set;}
 
+    // Per-subtype probabilities, 0..1. Null if the AI did not send them.
+    public float? Epidural {get; set;}
+    public float? Intraparenchymal {get; set;}
+    public float? Intraventricular {get; set;}
+    public float? Subarachnoid {get; set;}
+    public float? Subdural {get; set;}
+
     public DateTime CreatedAt {get; set;} = DateTime.UtcNow;
 }
 

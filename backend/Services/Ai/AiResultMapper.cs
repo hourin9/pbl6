@@ -37,6 +37,11 @@ public static class AiResultMapper {
                 Volume = null,     // model does not measure volume
                 Confidence = (float)(slice.Probs.TryGetValue("any", out var any) ? any : 0),
                 HeatmapPath = heatmap,
+                Epidural = Probability(slice.Probs, "epidural"),
+                Intraparenchymal = Probability(slice.Probs, "intraparenchymal"),
+                Intraventricular = Probability(slice.Probs, "intraventricular"),
+                Subarachnoid = Probability(slice.Probs, "subarachnoid"),
+                Subdural = Probability(slice.Probs, "subdural"),
             });
         }
 
@@ -46,6 +51,9 @@ public static class AiResultMapper {
 
         return new MappedResult(results, priority);
     }
+
+    private static float? Probability(Dictionary<string, double> probs, string label)
+        => probs.TryGetValue(label, out var p) ? (float)p : null;
 
     private static bool ExceedsThreshold(Dictionary<string, double> scores, AiOptions opts)
     {

@@ -18,6 +18,42 @@ const windows = {
 };
 type WindowName = keyof typeof windows;
 
+const subtypes = [
+  ["epidural", "Ngoài màng cứng (epidural)"],
+  ["intraparenchymal", "Trong nhu mô (intraparenchymal)"],
+  ["intraventricular", "Trong não thất (intraventricular)"],
+  ["subarachnoid", "Dưới nhện (subarachnoid)"],
+  ["subdural", "Dưới màng cứng (subdural)"],
+] as const;
+
+function ProbabilityTable({ result }: { result: NonNullable<CaseImage["result"]> }) {
+  const rows: [string, number | null][] = [
+    ["Bất kỳ xuất huyết (any)", result.confidence],
+    ...subtypes.map(([key, label]): [string, number | null] => [label, result[key]]),
+  ];
+
+  return (
+    <table className="w-full">
+      <caption className="sr-only">Xác suất từng loại xuất huyết của lát đang xem</caption>
+      <tbody>
+        {rows.map(([label, value]) => (
+          <tr key={label} className="border-t border-[#1a2e4a]">
+            <th scope="row" className="py-2 pr-3 text-left font-normal text-[#e8edf5]">{label}</th>
+            <td className="w-2/5 py-2">
+              <div className="h-2 overflow-hidden rounded-full bg-[#1a2e4a]">
+                <div className="h-full rounded-full bg-[#0ea5e9]" style={{ width: `${(value ?? 0) * 100}%` }} />
+              </div>
+            </td>
+            <td className="w-20 py-2 pl-3 text-right font-mono-data text-[#94aec8]">
+              {value == null ? "—" : `${(value * 100).toFixed(2)}%`}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 let setup: Promise<void> | undefined;
 function initCornerstone() {
   setup ??= Promise.resolve(initCore()).then(() => { dicomImageLoader.init(); });
@@ -237,6 +273,8 @@ export default function ScanGallery({ caseId }: { caseId: number }) {
               </span>
             )}
           </div>
+
+          {result && <ProbabilityTable result={result} />}
         </>
       )}
     </section>
