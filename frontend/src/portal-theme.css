@@ -118,6 +118,10 @@
 .portal-shell[data-theme="light"] [class*="text-[#64849e]"] { color: #678189 !important; }
 .portal-shell[data-theme="light"] [class*="text-[#0ea5e9]"] { color: var(--portal-teal) !important; }
 .portal-shell[data-theme="light"] [class*="bg-[#0ea5e9]"] { background: linear-gradient(135deg, #0b8a7e, #0ea5e9) !important; }
+/* Anything that sits on the teal/blue gradient above must use white text, not teal */
+.portal-shell[data-theme="light"] [class*="bg-[#0ea5e9]"],
+.portal-shell[data-theme="light"] [class*="bg-[#0ea5e9]"][class*="text-[#0ea5e9]"],
+.portal-shell[data-theme="light"] [class*="bg-[#0ea5e9]"][class*="text-white"] { color: #ffffff !important; }
 .portal-shell[data-theme="light"] [class*="border-[#0ea5e9]"] { border-color: var(--portal-teal) !important; }
 .portal-shell[data-theme="light"] main [class*="rounded-xl"][class*="border"] {
   border-color: rgba(15, 118, 110, 0.14) !important;
