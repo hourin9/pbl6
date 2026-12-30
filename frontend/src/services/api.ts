@@ -145,6 +145,10 @@ export async function logout(): Promise<void> {
   await request<void>("/api/Auth/logout", { method: "POST" });
 }
 
+export function getMe(): Promise<{ name: string; fullName: string; isAdmin: boolean }> {
+  return request("/api/Auth/me");
+}
+
 function parsePriority(value: unknown): PriorityLevel {
   if (typeof value === "string") {
     const normalized = value.toLowerCase();

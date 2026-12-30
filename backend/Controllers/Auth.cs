@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -61,6 +62,18 @@ public class AuthController : ControllerBase {
             CookieAuthenticationDefaults.AuthenticationScheme
         );
         return Ok();
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> Me()
+    {
+        int id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var usr = await _db.Users.FindAsync(id);
+        if (usr == null)
+            return Unauthorized();
+
+        return Ok(new { usr.Name, usr.FullName, usr.IsAdmin });
     }
 
     private readonly AppDbContext _db;

@@ -6,6 +6,7 @@ import LiveAuthPage from "./pages/LiveAuthPage";
 import { AmbientMeshBackground, CursorGlow } from "./components/InteractiveEffects";
 import type { User } from "./types/models";
 import "./portal-theme.css";
+import { getMe, sessionUser } from "./services/api";
 
 export type Page = "home" | "auth-doctor" | "auth-admin" | "doctor" | "admin";
 type Theme = "light" | "dark";
@@ -53,6 +54,17 @@ export default function App() {
   }
 
   const toggleTheme = () => setTheme(value => value === "light" ? "dark" : "light");
+
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+  getMe()
+      .then(me => handleLogin(sessionUser(me.name, me.fullName, me.isAdmin ? "admin" : "doctor")))
+      .catch(() => {}) // not logged in
+      .finally(() => setChecking(false));
+  }, []);
+
+  if (checking) return null;
 
   if (page === "auth-doctor") return <LiveAuthPage role="doctor" theme={theme} onToggleTheme={toggleTheme} onLogin={handleLogin} onBack={() => setPage("home")} />;
   if (page === "auth-admin") return <LiveAuthPage role="admin" theme={theme} onToggleTheme={toggleTheme} onLogin={handleLogin} onBack={() => setPage("home")} />;
