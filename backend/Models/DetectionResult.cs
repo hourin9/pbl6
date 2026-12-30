@@ -23,6 +23,8 @@ public class DetectionResult {
     public float? Subarachnoid {get; set;}
     public float? Subdural {get; set;}
 
+    public List<BoundingBox> Boxes {get; set;} = new();
+
     public DateTime CreatedAt {get; set;} = DateTime.UtcNow;
 }
 

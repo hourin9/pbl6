@@ -13,6 +13,7 @@ public class AppDbContext : DbContext {
     public DbSet<User> Users {get; set;}
     public DbSet<DetectionResult> DetectionResults {get; set;}
     public DbSet<AuditLog> AuditLogs {get; set;}
+    public DbSet<BoundingBox> BoundingBoxes {get; set;}
 
     protected override void OnModelCreating(ModelBuilder b)
     {

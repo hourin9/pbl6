@@ -96,6 +96,8 @@ export default function ScanGallery({ caseId }: { caseId: number }) {
   const [viewport, setViewport] = useState<Types.IStackViewport | null>(null);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [heatmapUrl, setHeatmapUrl] = useState("");
+  // Width / height of the slice on screen, so boxes line up with the picture.
+  const [aspect, setAspect] = useState(1);
   const element = useRef<HTMLDivElement>(null);
 
   // Download every slice, then order them anatomically.
@@ -164,6 +166,8 @@ export default function ScanGallery({ caseId }: { caseId: number }) {
     void viewport.setImageIdIndex(index).then(() => {
       viewport.setProperties({ voiRange: utilities.windowLevel.toLowHighRange(width, center) });
       viewport.render();
+      const dims = viewport.getImageData()?.dimensions;
+      if (dims && dims[0] > 0 && dims[1] > 0) setAspect(dims[0] / dims[1]);
     }).catch(() => setError("Không hiển thị được lát này"));
   }, [viewport, index, windowName]);
 
@@ -248,6 +252,33 @@ export default function ScanGallery({ caseId }: { caseId: number }) {
 
           <div className="relative mx-auto aspect-square w-full max-w-xl overflow-hidden rounded-2xl border border-[#1a2e4a] bg-black shadow-[0_18px_40px_-14px_rgba(15,45,58,0.35)]">
             <div ref={element} className="h-full w-full" />
+            {!showHeatmap && result?.boxes?.length ? (
+              // Same box the image is drawn in, so 0..1 coordinates match the CT.
+              <div
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                style={aspect >= 1
+                  ? { width: "100%", aspectRatio: String(aspect) }
+                  : { height: "100%", aspectRatio: String(aspect) }}
+              >
+                {result.boxes.map((box, i) => {
+                  const left = Math.min(box.x1, box.x2) * 100;
+                  const top = Math.min(box.y1, box.y2) * 100;
+                  const width = Math.abs(box.x2 - box.x1) * 100;
+                  const height = Math.abs(box.y2 - box.y1) * 100;
+                  return (
+                    <div
+                      key={i}
+                      className="absolute rounded-sm border-2 border-[#22d3ee] shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
+                      style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
+                    >
+                      <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-black/70 px-1.5 py-0.5 font-mono-data text-[10px] text-[#22d3ee]">
+                        {box.label} {(box.score * 100).toFixed(0)}%{box.source === "cam_approx" ? " ~" : ""}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
             {heatmapUrl && <img src={heatmapUrl} alt={`Heatmap scan #${slice.id}`} className="absolute inset-0 h-full w-full bg-black object-contain" />}
           </div>
 

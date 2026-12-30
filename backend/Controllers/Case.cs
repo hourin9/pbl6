@@ -43,6 +43,7 @@ public class CaseController : ControllerBase {
     {
         var imgs = await _db.ScanImages
             .Include(i => i.Result)
+                .ThenInclude(r => r!.Boxes)
             .Where(i => i.CaseId == id)
             .OrderBy(i => i.Id)
             .ToListAsync();

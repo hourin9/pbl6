@@ -356,6 +356,18 @@ export async function getUser(id: number): Promise<ApiUser> {
   return mapApiUser(response);
 }
 
+export interface ApiBoundingBox {
+  label: string;
+  score: number;
+  // Fractions of the image (0..1)
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  // "cam_approx" = estimated from the heatmap, not a trained detector
+  source: string | null;
+}
+
 export interface CaseImage {
   id: number;
   result: {
@@ -368,6 +380,7 @@ export interface CaseImage {
     subarachnoid: number | null;
     subdural: number | null;
     hasHeatmap: boolean;
+    boxes: ApiBoundingBox[];
   } | null;
 }
 

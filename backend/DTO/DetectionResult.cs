@@ -21,6 +21,8 @@ public class DetectionResultDto {
         Subarachnoid = a.Subarachnoid;
         Subdural = a.Subdural;
 
+        Boxes = a.Boxes.Select(b => new BoundingBoxDto(b)).ToList();
+
         CreatedAt = a.CreatedAt;
     }
 
@@ -41,6 +43,8 @@ public class DetectionResultDto {
     public float? Intraventricular {get; set;}
     public float? Subarachnoid {get; set;}
     public float? Subdural {get; set;}
+
+    public List<BoundingBoxDto> Boxes {get; set;} = new();
 
     public DateTime CreatedAt {get; set;}
 }

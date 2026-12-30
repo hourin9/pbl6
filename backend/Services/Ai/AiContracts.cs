@@ -23,6 +23,17 @@ public class SliceResult {
     [JsonPropertyName("is_suspicious")] public bool IsSuspicious {get; set;}
     [JsonPropertyName("top_subtype")] public string? TopSubtype {get; set;}
     [JsonPropertyName("heatmap_path")] public string? HeatmapPath {get; set;}
+    [JsonPropertyName("bboxes")] public List<BoxResult>? BBoxes {get; set;}
+}
+
+public class BoxResult {
+    [JsonPropertyName("label")] public string? Label {get; set;}
+    [JsonPropertyName("score")] public double Score {get; set;}
+    [JsonPropertyName("x1_norm")] public double X1 {get; set;}
+    [JsonPropertyName("y1_norm")] public double Y1 {get; set;}
+    [JsonPropertyName("x2_norm")] public double X2 {get; set;}
+    [JsonPropertyName("y2_norm")] public double Y2 {get; set;}
+    [JsonPropertyName("source")] public string? Source {get; set;}
 }
 
 public class AiErrorResponse {

@@ -42,6 +42,15 @@ public static class AiResultMapper {
                 Intraventricular = Probability(slice.Probs, "intraventricular"),
                 Subarachnoid = Probability(slice.Probs, "subarachnoid"),
                 Subdural = Probability(slice.Probs, "subdural"),
+                Boxes = (slice.BBoxes ?? new()).Select(b => new BoundingBox {
+                    Label = b.Label ?? "any",
+                    Score = (float)b.Score,
+                    X1 = (float)b.X1,
+                    Y1 = (float)b.Y1,
+                    X2 = (float)b.X2,
+                    Y2 = (float)b.Y2,
+                    Source = b.Source,
+                }).ToList(),
             });
         }
 
